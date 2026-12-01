@@ -1,0 +1,3 @@
+Pon aqui cert.pem y llave.pem (de mkcert o Let's Encrypt) para que el gateway los use
+en lugar del certificado autofirmado. Los .pem estan fuera de git.
+Para generarlos con mkcert, ver la seccion "DOMINIO Y CERTIFICADO" de README.txt.

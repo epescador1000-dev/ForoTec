@@ -1,7 +1,9 @@
 COMANDOS DE DOCKER Y ESCENARIOS DE FALLA - FORO TEC
 ===================================================
 
-Todos se escriben en PowerShell, dentro de la carpeta ForoTec.
+En Windows se escriben en PowerShell, dentro de la carpeta ForoTec.
+En GitHub Codespaces se escriben en la terminal del Codespace (Linux):
+ver la seccion "EN GITHUB CODESPACES", casi al final.
 
 Servicios: nodo-1, nodo-2, nodo-3, auth, app-1, app-2, gateway, monitor.
 
@@ -286,9 +288,117 @@ E15. RECORRIDO COMPLETO SIN FALLAS (por la pagina)
     Al final, "comparar" da lo mismo en los 3 nodos.
 
 
+===================================================================
+EN GITHUB CODESPACES
+===================================================================
+
+Los mismos escenarios se pueden hacer en un Codespace (ver MANUAL.txt
+para abrirlo). Diferencias con Windows:
+
+- La terminal es Linux (bash), no PowerShell. Los comandos de docker son
+  iguales; cambian las funciones de ayuda y la busqueda en los logs.
+- La pagina se abre desde la pestana PUERTOS (puerto 8443) y el monitor
+  desde el puerto 8090. No uses localhost:8443 en tu navegador.
+- Para que otros entren (por ejemplo, en E15 con varias personas): clic
+  derecho en el puerto 8443 > Visibilidad del puerto > Public.
+
+PREPARACION EN CODESPACES (una vez por terminal)
+------------------------------------------------
+1. Revisa que todo este arriba:  docker compose ps
+   (si falta algo:  docker compose up -d --build)
+2. Construye la herramienta de fallas de red (una vez por Codespace):
+       docker build -t forotec-red fallas
+3. Pega estas tres lineas en la terminal:
+
+red() { docker run --rm --net "container:nodo-$1" --cap-add NET_ADMIN forotec-red "${@:2}"; }
+escrituras() { docker compose exec -T app-1 python -c "import os,uuid; from app.cliente_datos import ClienteDatos; d=ClienteDatos.desdeEntorno(os.environ); [d.escribir('auditar', {'evento': 'prueba', 'detalle': str(i)}, str(uuid.uuid4())) for i in range($1)]; print('$1 escrituras listas')"; }
+comparar() { for n in 1 2 3; do docker compose exec -T nodo-$n python -c "import sqlite3; c=sqlite3.connect('file:/data/nodo.db?mode=ro', uri=True); print('nodo-$n', dict(c.execute('select clave, valor from estado_nodo')))"; done; }
+
+   Se usan igual que en Windows: "red 3 retraso 300", "escrituras 50",
+   "comparar".
+4. En los logs se busca con grep en lugar de Select-String:
+       docker compose logs nodo-3 | grep recuperaci
+5. Cuentas de practica: registralas en la pagina del Codespace igual
+   que en Windows (vendedor1, ana1 y luis1 con Practica2026).
+
+Si "red" marca un error de tc o de iptables, ese Codespace no permite
+modificar la red de los contenedores; los escenarios E6, E7, E12, E13
+y E14 se hacen entonces en una computadora con Docker Desktop. Los demas
+funcionan igual.
+
+ESCENARIOS EN CODESPACES (que se escribe en la terminal)
+--------------------------------------------------------
+Lo que debe pasar en cada uno es lo mismo que en la seccion de Windows.
+
+E0   Abrir un hilo en la pagina y luego:   comparar
+E1   docker compose stop nodo-3
+     (publicar algo en la pagina)
+     docker compose start nodo-3
+     docker compose logs nodo-3 | grep recuperaci
+E2   docker compose kill nodo-1
+     (ver en el monitor que nodo-2 es principal)
+     docker compose logs nodo-2 | grep rol=primario
+     docker compose start nodo-1
+E3   igual que E2; despues de "start nodo-1" esperar y:
+     docker compose logs nodo-2 | grep "cedo el rol"
+E4   docker compose pause nodo-2
+     docker compose unpause nodo-2
+     comparar
+E5   docker network disconnect proyfin_replicacion nodo-1
+     docker network disconnect proyfin_datos nodo-1
+     (ver en el monitor que nodo-2 es principal)
+     docker network connect --ip 172.30.30.11 --alias nodo-1 proyfin_replicacion nodo-1
+     docker network connect --ip 172.30.20.11 --alias nodo-1 proyfin_datos nodo-1
+     docker compose logs nodo-1 | grep "me retiro"
+E6   red 3 retraso 300
+     (publicar en la tienda y crear un hilo: siguen rapidos)
+     red 3 limpiar
+E7   A: red 3 perdida 20; escrituras 50; red 3 limpiar; comparar
+     B: red 1 perdida 20; escrituras 50; red 1 limpiar; comparar
+     C: red 1 bloquear 3; escrituras 20; docker compose kill nodo-1
+        docker compose start nodo-1; comparar
+        docker compose logs nodo-3 | grep hueco
+E8   docker compose stop nodo-2 nodo-3
+     (ver la pagina; publicar muestra "Servicio temporalmente no disponible")
+     docker compose start nodo-2 nodo-3
+E9   (preparar en la pagina: vendedor1 publica, ana1 y luis1 le escriben)
+     docker compose stop nodo-3
+     (vender desde dos pestanas, ver la seccion de Windows)
+     docker compose start nodo-3; comparar
+E10  docker compose stop app-1
+     docker compose stop auth
+     docker compose start app-1 auth
+E11  docker compose stop nodo-3
+     escrituras 450
+     docker compose start nodo-3
+     docker compose logs nodo-3 | grep checkpoint
+     comparar
+E12  red 2 bloquear 1
+     (esperar 10 segundos)
+     docker compose logs nodo-3 | grep rechazada
+     red 2 desbloquear 1
+E13  (preparar en la pagina la venta, con el comprador elegido)
+     red 2 retraso 2500; red 3 retraso 2500
+     (en menos de 3 segundos pulsar "Marcar vendido")
+     red 2 limpiar; red 3 limpiar
+     (Atras en el navegador y reenviar el mismo formulario)
+E14  (preparar en la pagina la calificacion; escribir sin Enter:
+      docker compose kill nodo-1)
+     red 1 retraso 1000
+     (enviar la calificacion y dar Enter al kill)
+     docker compose start nodo-1; comparar
+     docker compose logs nodo-1 | grep DESCARTADA
+E15  Todo por la pagina del Codespace, como en Windows. Al final: comparar
+
+Para empezar de cero en el Codespace:
+    docker compose down -v
+    docker compose up -d --build
+
+
 DIRECCIONES
 -----------
 Pagina:   https://localhost:8443
 En red:   https://IP-DE-LA-PC:8443        (la IP la muestra iniciar.bat; ver MANUAL.txt)
 Monitor:  http://localhost:8090
 Nodos:    http://localhost:5001, 5002, 5003   (solo /salud responde sin firma)
+Codespaces: pestana PUERTOS > 8443 (pagina) y 8090 (monitor)

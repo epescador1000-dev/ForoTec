@@ -4,3 +4,5 @@
 *.bat text eol=crlf
 MANUAL.txt text eol=crlf
 COMANDOS_DOCKER.txt text eol=crlf
+README.txt text eol=crlf
+gateway/tls/LEEME.txt text eol=crlf

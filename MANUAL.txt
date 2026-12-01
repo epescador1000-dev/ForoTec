@@ -156,6 +156,25 @@ certificado valido: ningun celular ni computadora muestra el aviso de
    repositorio. Para que entre cualquiera (por ejemplo, el grupo en la
    exposicion): clic derecho en el puerto 8443 > Visibilidad del puerto
    > Public. Al terminar, regresalo a Private.
+6. Para que cada integrante abra su propio Codespace: en el repositorio,
+   Settings > Collaborators > Add people, con su usuario de GitHub. Cada
+   Codespace es independiente: tiene sus propios datos y su propio .env.
+
+Hacer publico el repositorio
+- - - - - - - - - - - - - - -
+Hacer publica la PAGINA (paso 5) no hace publico el codigo. Si tambien
+quieres que cualquiera pueda ver el codigo en GitHub:
+    Settings > General > hasta abajo, "Danger Zone" > Change visibility >
+    Change to public > confirma escribiendo el nombre del repositorio.
+Antes de hacerlo:
+- Cambia la contrasena de practica del admin (TecPuebla2026): al ser
+  publico, cualquiera puede leerla en este manual. Usa el secreto
+  ADMIN_CONTRASENA del paso 4 o cambiala desde la pagina.
+- El .env y los certificados nunca se suben, asi que las claves de cada
+  computadora o Codespace no quedan expuestas.
+- Con el repositorio publico, cualquier persona puede crear su propio
+  Codespace del proyecto (con sus propias horas gratuitas, no las tuyas).
+Para regresarlo a privado: el mismo lugar > Change to private.
 
 Ten en cuenta:
 - El Codespace se apaga solo despues de 30 minutos sin uso. Para
@@ -164,9 +183,9 @@ Ten en cuenta:
 - La cuenta gratuita de GitHub incluye unas 60 horas al mes de la
   maquina de 2 nucleos.
 - Los datos viven dentro del Codespace. Si lo borras, se pierden.
-- Los comandos de docker y los escenarios de COMANDOS_DOCKER.txt se
-  escriben en la terminal del Codespace (es Linux: en vez de las
-  funciones de PowerShell, usa los comandos completos).
+- Los 16 escenarios de falla tambien se hacen en Codespaces, en su
+  terminal (es Linux): ver la seccion "EN GITHUB CODESPACES" de
+  COMANDOS_DOCKER.txt, que trae las funciones para bash.
 - La primera vez que alguien abre un puerto publico, GitHub puede
   mostrar una pagina propia de aviso con un boton para continuar. No
   es un error de certificado.
