@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.db
+evidencias/**/*.log
+.pytest_cache/
+gateway/tls/*.pem

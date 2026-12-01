@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{# Catalogo: los hilos del tablon como fichas con miniatura, sin las respuestas #}
+{% block titulo %}Catálogo de /{{ categoria.nombre|abreviatura }}/{% endblock %}
+{% block cuerpoClase %}foro{% endblock %}
+{% block contenido %}
+<div class="tablon-titulo">
+  <h1>/{{ categoria.nombre|abreviatura }}/ - {{ categoria.nombre }}</h1>
+  <p class="tablon-sub">Catálogo · ordenado por última actividad</p>
+</div>
+<hr>
+<nav class="navegacion" aria-label="Catálogo">
+  <a href="/foro/c/{{ categoria.id }}">[Volver al tablón]</a>
+  <a href="/foro">[Tablones]</a>
+</nav>
+<hr>
+{% if not hilos %}<p class="vacio">Todavía no hay hilos en este tablón.</p>{% endif %}
+<div class="catalogo">
+  {% for hilo in hilos %}
+  <a class="ficha" href="/foro/h/{{ hilo.id }}">
+    {% if hilo.op.imagen %}<img src="/imagenes/foro/{{ hilo.op.imagen }}_t.webp" alt="Miniatura del hilo {{ hilo.id }}" loading="lazy">
+    {% else %}<span class="sin-imagen">Sin imagen</span>{% endif %}
+    <span class="ficha-meta">R: {{ hilo.total_respuestas - 1 }}</span>
+    {# solo los primeros 120 caracteres del OP #}
+    <span class="ficha-texto"><b class="asunto">{{ hilo.titulo }}</b>: {{ hilo.op.contenido[:120] }}{% if hilo.op.contenido|length > 120 %}…{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

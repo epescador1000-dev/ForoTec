@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% import '_formulario.html' as f with context %}
+{# crear publicacion: form a la izquierda, vista previa a la derecha (la llena tienda.js) #}
+{% block titulo %}Crear publicación{% endblock %}
+{% block cuerpoClase %}tienda{% endblock %}
+{% block contenido %}
+<div class="mk-nueva">
+  <section class="mk-panel mk-nueva-form" aria-labelledby="mk-nueva-titulo">
+    <p class="mk-migas"><a href="/tienda">Tienda</a> <span aria-hidden="true">›</span> Crear publicación</p>
+    <h1 id="mk-nueva-titulo">Artículo en venta</h1>
+    {# multipart para poder mandar fotos #}
+    <form method="post" action="/tienda/nueva" enctype="multipart/form-data">
+      {{ f.ocultos() }}
+      <div class="mk-fotos-campo">
+        <label for="mk-fotos">Fotos</label>
+        <input type="file" name="fotos" multiple required accept="image/jpeg,image/png,image/gif,image/webp" id="mk-fotos" aria-describedby="mk-fotos-nota">
+        <p class="mk-suave" id="mk-fotos-nota">De 1 a 4 fotos; la primera es la portada.</p>
+        <p class="mk-fotos-estado" id="mk-fotos-estado" aria-live="polite"></p>
+      </div>
+      <label>Título <input name="titulo" id="mk-campo-titulo" required maxlength="120"></label>
+      <div class="mk-par">
+        <label>Precio <input name="precio" id="mk-campo-precio" required inputmode="decimal" placeholder="150.00"></label>
+        <label>Zona <input name="zona" id="mk-campo-zona" required maxlength="60" placeholder="Centro"></label>
+      </div>
+      <label>Categoría
+        <select name="categoria">{% for c in categorias %}<option>{{ c }}</option>{% endfor %}</select></label>
+      <label>Descripción <textarea name="descripcion" maxlength="2000" rows="4"></textarea></label>
+      <button class="mk-principal" type="submit">Publicar</button>
+    </form>
+  </section>
+
+  <aside class="mk-vista" aria-labelledby="mk-vista-titulo">
+    <h2 id="mk-vista-titulo">Vista previa</h2>
+    <p class="mk-suave">Así se verá tu tarjeta en la tienda.</p>
+    <div class="mk-tarjeta mk-tarjeta-previa" aria-hidden="true">
+      <span class="mk-portada"><canvas id="mk-previa-foto" width="500" height="500"></canvas><span class="mk-portada-vacia" id="mk-previa-vacia">Portada</span></span>
+      <span class="mk-precio" id="mk-previa-precio">Precio</span>
+      <span class="mk-titulo" id="mk-previa-titulo">Título</span>
+      <span class="mk-zona" id="mk-previa-zona">Zona</span>
+    </div>
+  </aside>
+</div>
+<script src="{{ url_for('static', filename='tienda.js') }}" defer></script>
+{% endblock %}

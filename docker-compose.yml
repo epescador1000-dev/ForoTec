@@ -1,0 +1,160 @@
+name: proyfin
+
+# Aquí van las IPs fijas de los nodos en la red "datos". Se escriben en /etc/hosts de quien
+# les habla (la razón está en la nota de hasta abajo).
+x-hosts-datos: &hosts-datos
+  - "nodo-1:172.30.20.11"
+  - "nodo-2:172.30.20.12"
+  - "nodo-3:172.30.20.13"
+
+# Lo que comparten los tres nodos; cada uno solo cambia su id, sus pares y su volumen.
+x-nodo: &nodo
+  build: {context: ., dockerfile: nodo/Dockerfile}
+  restart: unless-stopped
+  env_file: .env
+  extra_hosts:
+    - "rep-nodo-1:172.30.30.11"
+    - "rep-nodo-2:172.30.30.12"
+    - "rep-nodo-3:172.30.30.13"
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/salud')"]
+    interval: 3s
+    retries: 3
+    start_period: 15s
+
+services:
+  nodo-1:
+    <<: *nodo
+    container_name: nodo-1
+    hostname: nodo-1
+    ports: ["127.0.0.1:5001:5000"]
+    volumes: ["datos-1:/data"]
+    environment:
+      NODE_ID: "1"
+      PARES: "2=http://rep-nodo-2:5000,3=http://rep-nodo-3:5000"
+      DIR_DATOS: /data
+    networks:
+      datos: {ipv4_address: 172.30.20.11}
+      replicacion: {ipv4_address: 172.30.30.11}
+
+  nodo-2:
+    <<: *nodo
+    container_name: nodo-2
+    hostname: nodo-2
+    ports: ["127.0.0.1:5002:5000"]
+    volumes: ["datos-2:/data"]
+    environment:
+      NODE_ID: "2"
+      PARES: "1=http://rep-nodo-1:5000,3=http://rep-nodo-3:5000"
+      DIR_DATOS: /data
+    networks:
+      datos: {ipv4_address: 172.30.20.12}
+      replicacion: {ipv4_address: 172.30.30.12}
+
+  nodo-3:
+    <<: *nodo
+    container_name: nodo-3
+    hostname: nodo-3
+    ports: ["127.0.0.1:5003:5000"]
+    volumes: ["datos-3:/data"]
+    environment:
+      NODE_ID: "3"
+      PARES: "1=http://rep-nodo-1:5000,2=http://rep-nodo-2:5000"
+      DIR_DATOS: /data
+    networks:
+      datos: {ipv4_address: 172.30.20.13}
+      replicacion: {ipv4_address: 172.30.30.13}
+
+  auth:
+    build: {context: ., dockerfile: auth/Dockerfile}
+    container_name: auth
+    hostname: auth
+    restart: unless-stopped
+    env_file: .env
+    extra_hosts: *hosts-datos
+    environment:
+      NODOS: "1=http://nodo-1:5000,2=http://nodo-2:5000,3=http://nodo-3:5000"
+    depends_on: [nodo-1, nodo-2, nodo-3]
+    networks: [frontend, datos]
+
+  app-1: &app
+    build: {context: ., dockerfile: app/Dockerfile}
+    container_name: app-1
+    hostname: app-1
+    restart: unless-stopped
+    env_file: .env
+    extra_hosts: *hosts-datos
+    environment:
+      NODOS: "1=http://nodo-1:5000,2=http://nodo-2:5000,3=http://nodo-3:5000"
+      URL_AUTH: http://auth:5000
+      APP_ID: "1"
+      DIR_IMAGENES: /srv/imagenes
+      IMAGENES_X_ACCEL: "1"   # la app solo contesta X-Accel-Redirect y nginx manda el archivo
+    # Volumen de imágenes: las dos apps escriben aquí y el gateway solo lee.
+    volumes: ["imagenes:/srv/imagenes"]
+    depends_on: [auth]
+    networks: [frontend, datos]
+
+  app-2:
+    <<: *app
+    container_name: app-2
+    hostname: app-2
+    environment:
+      NODOS: "1=http://nodo-1:5000,2=http://nodo-2:5000,3=http://nodo-3:5000"
+      URL_AUTH: http://auth:5000
+      APP_ID: "2"
+      DIR_IMAGENES: /srv/imagenes
+      IMAGENES_X_ACCEL: "1"
+
+  gateway:
+    build: {context: ., dockerfile: gateway/Dockerfile}
+    container_name: gateway
+    hostname: gateway
+    restart: unless-stopped
+    # DOMINIO, PUERTO_HTTPS y PUERTO_HTTP salen de .env (son opcionales). Ojo: al gateway solo se le
+    # pasan estas variables, no las claves.
+    environment:
+      DOMINIO: ${DOMINIO:-localhost}
+      PUERTO_HTTPS: ${PUERTO_HTTPS:-8443}
+    ports: ["${PUERTO_HTTPS:-8443}:443", "${PUERTO_HTTP:-8080}:80"]
+    volumes:
+      - "./gateway/tls:/etc/nginx/tls-propio:ro"   # aquí va un certificado propio, si hay
+      - "imagenes:/srv/imagenes:ro"
+    depends_on: [app-1, app-2]
+    networks: [frontend]
+
+  monitor:
+    build: {context: ., dockerfile: monitor/Dockerfile}
+    container_name: monitor
+    hostname: monitor
+    restart: unless-stopped
+    env_file: .env
+    extra_hosts: *hosts-datos
+    ports: ["127.0.0.1:8090:5000"]   # nodos y monitor solo se abren desde esta misma máquina
+    environment:
+      NODOS: "1=http://nodo-1:5000,2=http://nodo-2:5000,3=http://nodo-3:5000"
+      APPS: "app-1=http://app-1:5000,app-2=http://app-2:5000"
+    depends_on: [nodo-1, nodo-2, nodo-3]
+    networks: [datos]   # la red de replicación es solo para los nodos
+
+# Nota: ¿por qué IPs fijas y no el DNS de Docker?
+# Cuando un contenedor está detenido, el DNS de Docker tarda unos 3 s en contestar que no existe.
+# Eso es más que el timeout de 0.5 s de los heartbeats, y el failover se iba a más de 5 s.
+# Por eso los nombres van directo en /etc/hosts (extra_hosts):
+#   - nodo-N     -> su IP en la red datos (la usan app, auth y monitor)
+#   - rep-nodo-N -> su IP en la red replicacion (la usan los nodos entre ellos: heartbeats,
+#     /replicar, /log, /checkpoint). Así ese tráfico va por su propia red.
+networks:
+  frontend:
+  datos:
+    ipam:
+      config: [{subnet: 172.30.20.0/24}]
+  replicacion:
+    ipam:
+      config: [{subnet: 172.30.30.0/24}]
+
+volumes:
+  datos-1:
+  datos-2:
+  datos-3:
+  imagenes:

@@ -1,0 +1,100 @@
+worker_processes auto;
+events { worker_connections 1024; }
+
+http {
+    # Las dos réplicas de la app. Si una falla 2 veces, se deja de usar 5 s.
+    upstream apps {
+        server app-1:5000 max_fails=2 fail_timeout=5s;
+        server app-2:5000 max_fails=2 fail_timeout=5s;
+    }
+
+    server_tokens off;
+    client_max_body_size 64k;
+
+    # Límite de POST /login por IP (30 por minuto). auth ya limita por nombre+IP, pero cada login
+    # fallido se guarda en la auditoría, así que aquí se frena antes. Con GET la clave queda vacía
+    # y no cuenta.
+    map $request_method $ip_login {
+        POST    $binary_remote_addr;
+        default "";
+    }
+    limit_req_zone $ip_login zone=login:1m rate=30r/m;
+    limit_req_status 429;
+
+    # ${DOMINIO} y ${SUFIJO_PUERTO} se reemplazan al arrancar (ver 15-dominio.envsh). Como hay un
+    # solo server por puerto, también contesta a localhost o a la IP de la máquina.
+    # Puerto 80: solo redirige a HTTPS.
+    server {
+        listen 80;
+        server_name ${DOMINIO};
+        return 301 https://$host${SUFIJO_PUERTO}$request_uri;
+    }
+
+    server {
+        listen 443 ssl;
+        server_name ${DOMINIO};
+        ssl_certificate     /etc/nginx/tls/cert.pem;
+        ssl_certificate_key /etc/nginx/tls/llave.pem;
+        ssl_protocols       TLSv1.2 TLSv1.3;
+
+        # Si alguien escribe http:// con el puerto de HTTPS (pasa mucho en el celular), nginx da el
+        # error 497; aquí se convierte en una redirección a la misma dirección con https://.
+        error_page 497 =301 https://$host${SUFIJO_PUERTO}$request_uri;
+
+        # Si el archivo es muy grande se muestra 413.html (en español) en vez de la página de nginx.
+        error_page 413 /413.html;
+        location = /413.html {
+            internal;
+            root /usr/share/nginx/html;
+        }
+
+        # Aquí se permiten 25 MB porque son las rutas que suben imágenes; todo lo demás, 64 KB.
+        location ~ ^/(foro/hilo/nuevo|foro/h/[0-9]+/responder|tienda/nueva)$ {
+            client_max_body_size 25m;
+            include /etc/nginx/proxy-apps.conf;
+        }
+
+        location = /login {
+            limit_req zone=login burst=10 nodelay;
+            include /etc/nginx/proxy-apps.conf;
+        }
+
+        # Imágenes del foro: son públicas, así que nginx las manda directo del volumen sin pasar
+        # por la app. El nombre tiene que ser <32 hex>[_t].webp, así nadie se sale de la carpeta.
+        # La regex va entre comillas porque si no nginx cree que {32} abre un bloque.
+        location ~ "^/imagenes/foro/([0-9a-f]{32}(_t)?\.webp)$" {
+            alias /srv/imagenes/foro/$1;
+            default_type image/webp;
+            add_header Cache-Control "public, max-age=86400" always;
+            add_header X-Content-Type-Options nosniff always;
+        }
+        # Cualquier otro nombre dentro de /imagenes/foro/ da 404. Ojo: no lleva ^~, porque con ^~
+        # nginx ya no revisa la regex de arriba y todas las imágenes darían 404.
+        location /imagenes/foro/ {
+            return 404;
+        }
+
+        # Rutas internas para X-Accel-Redirect (desde fuera no se pueden pedir). Las fotos de la
+        # tienda pasan primero por la app, que revisa la sesión, y luego nginx manda el archivo.
+        location /_imagenes_tienda/ {
+            internal;
+            alias /srv/imagenes/tienda/;
+            default_type image/webp;
+            # Aquí no se pone Cache-Control: ya lo manda la app ("private, max-age=3600") y si se
+            # pone otra vez sale repetido.
+            add_header X-Content-Type-Options nosniff always;
+        }
+        location /_imagenes_foro/ {
+            internal;
+            alias /srv/imagenes/foro/;
+            default_type image/webp;
+            add_header Cache-Control "public, max-age=86400" always;
+            add_header X-Content-Type-Options nosniff always;
+        }
+
+        # Todo lo demás va a las apps (también /imagenes/tienda/, que pide sesión).
+        location / {
+            include /etc/nginx/proxy-apps.conf;
+        }
+    }
+}

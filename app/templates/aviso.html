@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{# Página para errores comunes (400, 403, 404, 409). El enlace "volver" lo calcula servidor.py. #}
+{% block titulo %}Aviso{% endblock %}
+{% block cuerpoClase %}cuenta{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Aviso</h1>
+  <p class="error">{{ mensaje }}</p>
+  <p><a href="{{ volver }}">Volver</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,35 @@
+#!/bin/sh
+# Este script lo corre la imagen de nginx al arrancar, antes de llenar la plantilla:
+#  1. revisa que DOMINIO y PUERTO_HTTPS tengan un formato válido (van dentro de nginx.conf)
+#  2. calcula SUFIJO_PUERTO para la redirección a HTTPS ("" con 443, ":8443" con 8443)
+#  3. si hay un certificado propio en gateway/tls lo usa; si no, crea uno autofirmado
+
+DOMINIO="${DOMINIO:-localhost}"
+PUERTO_HTTPS="${PUERTO_HTTPS:-8443}"
+
+if ! printf '%s' "$DOMINIO" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'; then
+    echo "gateway: DOMINIO inválido: '$DOMINIO' (solo letras, números, puntos y guiones)" >&2
+    exit 1
+fi
+if ! printf '%s' "$PUERTO_HTTPS" | grep -Eq '^[0-9]{1,5}$'; then
+    echo "gateway: PUERTO_HTTPS inválido: '$PUERTO_HTTPS'" >&2
+    exit 1
+fi
+
+if [ "$PUERTO_HTTPS" = "443" ]; then SUFIJO_PUERTO=""; else SUFIJO_PUERTO=":$PUERTO_HTTPS"; fi
+export DOMINIO PUERTO_HTTPS SUFIJO_PUERTO
+
+mkdir -p /etc/nginx/tls
+if [ -f /etc/nginx/tls-propio/cert.pem ] && [ -f /etc/nginx/tls-propio/llave.pem ]; then
+    cp /etc/nginx/tls-propio/cert.pem /etc/nginx/tls-propio/llave.pem /etc/nginx/tls/
+    echo "gateway: usando el certificado de gateway/tls/ para $DOMINIO"
+elif [ ! -f /etc/nginx/tls/cert.pem ]; then
+    SAN="DNS:localhost,IP:127.0.0.1"
+    if printf '%s' "$DOMINIO" | grep -Eq '^[0-9.]+$'; then SAN="IP:$DOMINIO,$SAN"
+    elif [ "$DOMINIO" != "localhost" ]; then SAN="DNS:$DOMINIO,$SAN"; fi
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048 -subj "/CN=$DOMINIO" \
+        -addext "subjectAltName=$SAN" \
+        -keyout /etc/nginx/tls/llave.pem -out /etc/nginx/tls/cert.pem 2>/dev/null
+    echo "gateway: certificado autofirmado generado para $DOMINIO"
+fi
+chmod 600 /etc/nginx/tls/llave.pem

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{# Lista de conversaciones del usuario, con el otro participante y la publicación relacionada. #}
+{% block titulo %}Chat{% endblock %}
+{% block cuerpoClase %}chat{% endblock %}
+{% block contenido %}
+<h1>Conversaciones</h1>
+{% if not conversaciones %}<p>No tienes conversaciones. Escríbele a un vendedor desde una publicación.</p>{% endif %}
+<ul class="lista">
+  {% for c in conversaciones %}
+  <li><a href="/chat/{{ c.id }}">{{ c.otro_nombre }}</a>
+    {% if c.publicacion_titulo %}<span class="nota">sobre «{{ c.publicacion_titulo }}»</span>{% endif %}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

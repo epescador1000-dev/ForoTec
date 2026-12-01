@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_formulario.html" as f with context %}
+{# Página de una conversación. chat.js usa data-cid y data-ultimo para pedir solo los mensajes nuevos. #}
+{% block titulo %}Chat con {{ otro }}{% endblock %}
+{% block cuerpoClase %}chat{% endblock %}
+{% block contenido %}
+<p><a href="/chat">&larr; Conversaciones</a></p>
+<h1>Chat con {{ otro }}</h1>
+{% if conv.publicacion_id %}<p class="nota">Sobre <a href="/tienda/p/{{ conv.publicacion_id }}">{{ conv.publicacion_titulo or "una publicación" }}</a></p>{% endif %}
+<div id="mensajes" class="mensajes" data-cid="{{ conv.id }}" data-ultimo="{{ ultimo }}">
+  {% for m in mensajes %}
+  <div class="mensaje{% if m.propio %} propio{% endif %}">
+    <span class="nota">{{ m.autor }} · {{ m.creado }}</span>
+    <p class="texto">{{ m.texto }}</p>
+    {# Advertencia cuando el mensaje contiene un enlace. #}
+    {% if m.enlace_externo %}<p class="aviso-enlace">Enlace externo: verifica antes de abrirlo</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<p id="estado-chat" class="error" hidden></p>
+<form id="form-chat" method="post" action="/chat/{{ conv.id }}/enviar">
+  {{ f.ocultos() }}
+  <textarea name="texto" required maxlength="{{ maxMensaje }}" rows="3" placeholder="Escribe un mensaje"></textarea>
+  <button type="submit">Enviar</button>
+</form>
+<script src="{{ url_for('static', filename='chat.js') }}"></script>
+{% endblock %}

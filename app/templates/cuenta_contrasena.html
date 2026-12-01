@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{# cambiar contrasena: la actual y la nueva dos veces #}
+{% block titulo %}Cambiar contraseña{% endblock %}
+{% block cuerpoClase %}cuenta{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Cambiar contraseña</h1>
+  {% if ok %}<p>Contraseña actualizada.</p>{% endif %}
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/cuenta/contrasena">
+    <input type="hidden" name="csrf" value="{{ csrfToken }}">
+    <label>Contraseña actual <input type="password" name="actual" required maxlength="72" autocomplete="current-password"></label>
+    <label>Contraseña nueva <input type="password" name="nueva" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <label>Repite la nueva <input type="password" name="confirmar" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <p class="nota">De 8 a 72 caracteres, con letras y números.</p>
+    <button type="submit">Cambiar contraseña</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% import "_formulario.html" as f with context %}
+
+{# Aquí están las piezas del foro que se repiten.
+   post(): un post como en 4chan:
+     - archivo y miniatura
+     - cabecera: asunto, nombre, fecha y número
+     - el comentario
+   Ojo: `r` ya viene con los anónimos tapados (foro.ocultarAnonimos). #}
+{% macro post(r, hilo, esOp, moderador, urlHilo, enTablon=False) -%}
+<div class="post {{ 'op' if esOp else 'respuesta' }}" id="p{{ r.id }}">
+  {%- if r.imagen %}
+  <div class="archivo"><a href="/imagenes/foro/{{ r.imagen }}.webp">Archivo: {{ r.imagen }}.webp</a></div>
+  <a class="miniatura" href="/imagenes/foro/{{ r.imagen }}.webp"><img src="/imagenes/foro/{{ r.imagen }}_t.webp" alt="Imagen adjunta al post {{ r.id }}" loading="lazy"></a>
+  {%- endif %}
+  <div class="post-info">
+    {% if esOp %}<span class="asunto">{{ hilo.titulo }}</span>{% endif %}
+    {# Tres casos: anónimo visto por moderador / usuario con perfil / anónimo #}
+    {% if r.autor_real -%}
+    <a class="nombre nombre-real" href="/perfil/{{ r.autor_real }}">Anónimo ({{ r.autor_real }})</a>
+    {%- elif r.autor_id -%}
+    <a class="nombre" href="/perfil/{{ r.autor_nombre }}">{{ r.autor_nombre }}</a>
+    {%- else -%}
+    <span class="nombre">{{ r.autor_nombre }}</span>
+    {%- endif %}
+    {% if r.autor_rol in ("moderador", "admin") %}<span class="capcode">## {{ "Admin" if r.autor_rol == "admin" else "Mod" }}</span>{% endif %}
+    <time class="fecha" datetime="{{ r.creado }}">{{ r.creado|fecha4chan }}</time>
+    <a class="numero" href="{{ urlHilo }}#p{{ r.id }}">No.{{ r.id }}</a>
+    {% if enTablon and esOp %}<a class="corchetes" href="{{ urlHilo }}">[Responder]</a>{% endif %}
+    {% if moderador %}
+    <form class="enlinea" method="post" action="/foro/r/{{ r.id }}/borrar">
+      {{ f.ocultos() }}<input type="hidden" name="hilo_id" value="{{ hilo.id }}">
+      <button class="peligro mini" type="submit">Borrar</button>
+    </form>
+    {% endif %}
+  </div>
+  <blockquote class="cuerpo-post">{{ r.contenido|formatoPost(urlHilo) }}</blockquote>
+</div>
+{%- endmacro %}
+
+{# formularioHilo(): abrir un hilo.
+   - desde el tablón llega `categoria` y va oculta
+   - desde /foro/hilo/nuevo llega `categorias` y se muestra un select #}
+{% macro formularioHilo(categorias=None, categoria=None) -%}
+<form class="formulario-post" method="post" action="/foro/hilo/nuevo" enctype="multipart/form-data">
+  {{ f.ocultos() }}
+  {% if categoria %}<input type="hidden" name="categoria_id" value="{{ categoria.id }}">{% endif %}
+  {% if categorias %}
+  <label for="fp-categoria">Tablón</label>
+  <select id="fp-categoria" name="categoria_id">
+    {% for c in categorias %}<option value="{{ c.id }}">/{{ c.nombre|abreviatura }}/ - {{ c.nombre }}</option>{% endfor %}
+  </select>
+  {% endif %}
+  <label for="fp-titulo">Asunto</label>
+  <input id="fp-titulo" name="titulo" required maxlength="120">
+  <label for="fp-contenido">Comentario</label>
+  <textarea id="fp-contenido" name="contenido" required maxlength="5000" rows="5"></textarea>
+  <label for="fp-imagen">Archivo</label>
+  <input id="fp-imagen" type="file" name="imagen" required accept="image/jpeg,image/png,image/gif,image/webp">
+  <span class="fp-vacio"></span>
+  <label class="casilla"><input type="checkbox" name="anonimo" value="1"> Publicar como Anónimo</label>
+  <span class="fp-vacio"></span>
+  <div class="fp-acciones"><button type="submit">Publicar hilo</button>
+    <span class="nota">Imagen obligatoria: JPEG, PNG, GIF o WebP de hasta 5 MB.</span></div>
+</form>
+{%- endmacro %}
+
+{# formularioRespuesta(): igual, pero sin asunto y con la imagen opcional #}
+{% macro formularioRespuesta(hilo) -%}
+<form class="formulario-post" method="post" action="/foro/h/{{ hilo.id }}/responder" enctype="multipart/form-data">
+  {{ f.ocultos() }}
+  <label for="fp-contenido">Comentario</label>
+  <textarea id="fp-contenido" name="contenido" required maxlength="5000" rows="4"></textarea>
+  <label for="fp-imagen">Archivo</label>
+  <input id="fp-imagen" type="file" name="imagen" accept="image/jpeg,image/png,image/gif,image/webp">
+  <span class="fp-vacio"></span>
+  <label class="casilla"><input type="checkbox" name="anonimo" value="1"> Publicar como Anónimo</label>
+  <span class="fp-vacio"></span>
+  <div class="fp-acciones"><button type="submit">Enviar respuesta</button>
+    <span class="nota">Imagen opcional: JPEG, PNG, GIF o WebP de hasta 5 MB.</span></div>
+</form>
+{%- endmacro %}

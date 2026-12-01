@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{# entrar. si hay error se regresa el nombre para no escribirlo otra vez #}
+{% block titulo %}Entrar{% endblock %}
+{% block cuerpoClase %}cuenta{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Entrar</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf" value="{{ csrfToken }}">
+    <label>Usuario <input name="nombre" value="{{ nombre }}" required maxlength="30" autocomplete="username"></label>
+    <label>Contraseña <input type="password" name="contrasena" required maxlength="72" autocomplete="current-password"></label>
+    <button type="submit">Entrar</button>
+  </form>
+  <p>¿No tienes cuenta? <a href="/registro">Crea una</a>.</p>
+</section>
+{% endblock %}

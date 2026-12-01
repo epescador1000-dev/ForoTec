@@ -1,0 +1,51 @@
+<!doctype html>
+{# Plantilla base del sitio: barra superior, contenido y pie de página.
+   Las demás plantillas la extienden y definen los bloques titulo, cuerpoClase y contenido. #}
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Foro y tienda{% endblock %} · ForoTec</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/itp.png') }}">
+</head>
+{# La clase del body define los colores de cada sección (foro, tienda, chat o cuenta). #}
+<body class="{% block cuerpoClase %}{% endblock %}">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="barra">
+    <a class="marca" href="/">
+      <img src="{{ url_for('static', filename='img/tecnm-blanco.png') }}" width="25" height="36" alt="Tecnológico Nacional de México">
+      <img src="{{ url_for('static', filename='img/itp.png') }}" width="36" height="36" alt="Instituto Tecnológico de Puebla">
+      <span>ForoTec</span>
+    </a>
+    {# Con sesión se muestra el menú completo; sin sesión, solo Foro, Entrar y Crear cuenta. #}
+    {% if usuario %}
+    <nav aria-label="Principal">
+      <a href="/tienda">Tienda</a>
+      <a href="/foro">Foro</a>
+      <a href="/chat">Chat</a>
+      <a href="/tienda/mis-ventas">Mis ventas</a>
+      <a href="/tienda/mis-compras">Mis compras</a>
+      <a href="/perfil/{{ usuario.nombre }}">{{ usuario.nombre }}</a>
+      {# Salir es un POST con token CSRF, para que otro sitio no pueda cerrar la sesión. #}
+      <form class="enlinea" method="post" action="/salir">
+        <input type="hidden" name="csrf" value="{{ csrfToken }}">
+        <button class="enlace" type="submit">Salir</button>
+      </form>
+    </nav>
+    {% else %}
+    <nav aria-label="Principal"><a href="/foro">Foro</a> <a href="/login">Entrar</a> <a href="/registro">Crear cuenta</a></nav>
+    {% endif %}
+  </header>
+  <main id="contenido">
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="pie">
+    <div class="pie-logos">
+      <img src="{{ url_for('static', filename='img/tecnm.png') }}" width="42" height="40" alt="Logotipo del Tecnológico Nacional de México">
+      <img src="{{ url_for('static', filename='img/itp.png') }}" width="40" height="40" alt="Escudo del Instituto Tecnológico de Puebla">
+    </div>
+    <p>Tecnológico Nacional de México · Instituto Tecnológico de Puebla</p>
+  </footer>
+</body>
+</html>

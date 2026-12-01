@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{# listado de la tienda: sin filtro, por categoria (?categoria=Libros) o busqueda (?texto=bici) #}
+{% block titulo %}{{ categoria or 'Tienda' }}{% endblock %}
+{% block cuerpoClase %}tienda{% endblock %}
+{% block contenido %}
+<div class="mk">
+  {# seccion = que opcion se marca en la barra #}
+  {% set seccion = 'todas' %}{% include '_tienda_lateral.html' %}
+  <section class="mk-contenido" aria-labelledby="mk-encabezado">
+    <div class="mk-encabezado">
+      {% if categoria %}<h1 id="mk-encabezado">{{ categoria }}</h1>
+      {% elif texto %}<h1 id="mk-encabezado">Resultados para “{{ texto }}”</h1>
+      {% else %}<h1 id="mk-encabezado">Recomendaciones de hoy</h1>{% endif %}
+      {% if categoria and texto %}<p class="mk-suave">Resultados para “{{ texto }}”</p>{% endif %}
+    </div>
+    {% if not publicaciones %}
+    <div class="mk-vacio">
+      <p><strong>No hay publicaciones que coincidan.</strong></p>
+      <p class="mk-suave">Prueba con otra palabra o categoría, o publica lo que buscas vender.</p>
+      <p>{% if categoria or texto %}<a href="/tienda">Ver todas las publicaciones</a>{% else %}<a class="boton" href="/tienda/nueva">Crear publicación</a>{% endif %}</p>
+    </div>
+    {% else %}
+    <ul class="mk-rejilla">
+      {% for p in publicaciones %}
+      <li><a class="mk-tarjeta" href="/tienda/p/{{ p.id }}">
+        <span class="mk-portada">
+          {% if p.imagenes %}<img src="/imagenes/tienda/{{ p.imagenes[0] }}_t.webp" alt="" width="250" height="250" loading="lazy">{% else %}<span class="mk-portada-vacia">Sin foto</span>{% endif %}
+          {% if p.estado == 'pendiente' %}<span class="mk-etiqueta">Pendiente</span>{% endif %}
+        </span>
+        {# dinero: 15050 -> $150.50 (filtro de servidor.py) #}
+        <span class="mk-precio">{{ p.precio_centavos|dinero }}</span>
+        <span class="mk-titulo">{{ p.titulo }}</span>
+        <span class="mk-zona">{{ p.zona }}</span>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

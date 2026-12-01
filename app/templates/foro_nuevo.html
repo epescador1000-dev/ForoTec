@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_post.html" as p with context %}
+{# Página para abrir un hilo eligiendo el tablón de una lista #}
+{% block titulo %}Nuevo hilo{% endblock %}
+{% block cuerpoClase %}foro{% endblock %}
+{% block contenido %}
+<div class="tablon-titulo">
+  <h1>Iniciar un hilo nuevo</h1>
+  <p class="tablon-sub">Elige el tablón, escribe el asunto y adjunta una imagen.</p>
+</div>
+<hr>
+{{ p.formularioHilo(categorias=categorias) }}
+<hr>
+<nav class="navegacion" aria-label="Foro"><a href="/foro">[Volver]</a></nav>
+{% endblock %}

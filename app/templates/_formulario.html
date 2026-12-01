@@ -1,0 +1,7 @@
+{# Campos ocultos que incluye cada formulario POST:
+   - csrf: protege contra formularios enviados desde otros sitios.
+   - id_solicitud: identificador único, para que un doble clic no guarde la operación dos veces. #}
+{% macro ocultos() -%}
+<input type="hidden" name="csrf" value="{{ csrfToken }}">
+<input type="hidden" name="id_solicitud" value="{{ nuevoId() }}">
+{%- endmacro %}

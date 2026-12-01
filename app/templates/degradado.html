@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# Se muestra con código 503 cuando no hay mayoría de nodos o auth no responde. #}
+{% block titulo %}Servicio no disponible{% endblock %}
+{% block cuerpoClase %}cuenta{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>{{ mensaje }}</h1>
+  <p>Algunos servidores no responden en este momento. Lo que ya está guardado no se pierde.</p>
+  <p>Vuelve a intentarlo en unos segundos.</p>
+  <p><a href="/">Ir al inicio</a></p>
+</section>
+{% endblock %}

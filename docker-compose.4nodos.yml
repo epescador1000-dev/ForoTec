@@ -1,0 +1,64 @@
+# Agrega nodo-4 al clúster de datos: 4 nodos, mayoría = 3. Se suma al compose base:
+#   docker compose -f docker-compose.yml -f docker-compose.4nodos.yml up -d --build
+# Sin este archivo (`docker compose up -d`) el clúster vuelve a 3 nodos. Hay que cambiar PARES/NODOS
+# de todos los servicios, por eso es un override y no un perfil (un perfil solo enciende nodo-4).
+
+x-hosts-datos: &hosts-datos
+  - "nodo-1:172.30.20.11"
+  - "nodo-2:172.30.20.12"
+  - "nodo-3:172.30.20.13"
+  - "nodo-4:172.30.20.14"
+
+x-hosts-rep: &hosts-rep
+  - "rep-nodo-1:172.30.30.11"
+  - "rep-nodo-2:172.30.30.12"
+  - "rep-nodo-3:172.30.30.13"
+  - "rep-nodo-4:172.30.30.14"
+
+x-nodos: &nodos "1=http://nodo-1:5000,2=http://nodo-2:5000,3=http://nodo-3:5000,4=http://nodo-4:5000"
+
+services:
+  nodo-1:
+    extra_hosts: *hosts-rep
+    environment:
+      PARES: "2=http://rep-nodo-2:5000,3=http://rep-nodo-3:5000,4=http://rep-nodo-4:5000"
+  nodo-2:
+    extra_hosts: *hosts-rep
+    environment:
+      PARES: "1=http://rep-nodo-1:5000,3=http://rep-nodo-3:5000,4=http://rep-nodo-4:5000"
+  nodo-3:
+    extra_hosts: *hosts-rep
+    environment:
+      PARES: "1=http://rep-nodo-1:5000,2=http://rep-nodo-2:5000,4=http://rep-nodo-4:5000"
+
+  nodo-4:
+    extends: {file: docker-compose.yml, service: nodo-3}
+    container_name: nodo-4
+    hostname: nodo-4
+    ports: !override ["127.0.0.1:5004:5000"]
+    volumes: !override ["datos-4:/data"]
+    extra_hosts: *hosts-rep
+    environment:
+      NODE_ID: "4"
+      PARES: "1=http://rep-nodo-1:5000,2=http://rep-nodo-2:5000,3=http://rep-nodo-3:5000"
+    networks:
+      datos: {ipv4_address: 172.30.20.14}
+      replicacion: {ipv4_address: 172.30.30.14}
+
+  auth:
+    extra_hosts: *hosts-datos
+    environment: {NODOS: *nodos}
+    depends_on: [nodo-4]
+  app-1:
+    extra_hosts: *hosts-datos
+    environment: {NODOS: *nodos}
+  app-2:
+    extra_hosts: *hosts-datos
+    environment: {NODOS: *nodos}
+  monitor:
+    extra_hosts: *hosts-datos
+    environment: {NODOS: *nodos}
+    depends_on: [nodo-4]
+
+volumes:
+  datos-4:

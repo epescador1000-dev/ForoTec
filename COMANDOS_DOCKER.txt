@@ -1,0 +1,294 @@
+COMANDOS DE DOCKER Y ESCENARIOS DE FALLA - FORO TEC
+===================================================
+
+Todos se escriben en PowerShell, dentro de la carpeta ForoTec.
+
+Servicios: nodo-1, nodo-2, nodo-3, auth, app-1, app-2, gateway, monitor.
+
+
+LEVANTAR Y DETENER
+------------------
+docker compose up -d --build        construir y levantar todo
+docker compose up -d                levantar sin reconstruir
+docker compose down                 detener (conserva datos e imagenes)
+docker compose down -v              detener y BORRAR datos e imagenes
+docker compose restart              reiniciar todo
+
+
+VER ESTADO Y LOGS
+-----------------
+docker compose ps                   estado de los contenedores
+docker compose logs -f              logs de todo, en vivo (Ctrl+C para salir)
+docker compose logs -f nodo-1       logs de un servicio
+docker compose logs --tail 50 app-1 ultimas 50 lineas
+docker compose logs nodo-3 | Select-String "recuperaci"    buscar algo en los logs
+
+
+UN SOLO SERVICIO
+----------------
+docker compose stop nodo-2          detenerlo
+docker compose start nodo-2         encenderlo de nuevo
+docker compose kill nodo-1          matarlo de golpe (caida abrupta)
+docker compose pause nodo-2         congelar el proceso
+docker compose unpause nodo-2       descongelarlo
+docker compose restart gateway      reiniciarlo
+docker compose up -d --build app-1  reconstruirlo despues de cambiar su codigo
+docker compose up -d gateway        aplicar cambios de DOMINIO o puertos en .env
+docker compose exec nodo-1 sh       abrir una terminal dentro (exit para salir)
+
+
+AGREGAR UN SERVIDOR MAS (4 NODOS)
+---------------------------------
+Con 4 nodos la mayoria es 3: aguanta 1 caido, no 2. nodo-4 arranca
+vacio, se pone al dia solo y es el ultimo en tomar el lugar del principal.
+
+docker compose -f docker-compose.yml -f docker-compose.4nodos.yml up -d --build   levantar con 4 nodos
+docker compose -f docker-compose.yml -f docker-compose.4nodos.yml stop nodo-4     tirar nodo-4
+docker compose up -d --remove-orphans                                             volver a 3 nodos
+docker volume rm proyfin_datos-4                                                  borrar los datos de nodo-4
+
+
+===================================================================
+ESCENARIOS DE FALLA (E0 a E15)
+===================================================================
+
+PREPARACION (UNA SOLA VEZ)
+--------------------------
+1. Todo arriba:  docker compose up -d
+   Abre el monitor: http://localhost:8090
+   Ahi se ve quien es el principal (primario), la epoca y que tan
+   atrasado va cada nodo.
+
+2. Construye la herramienta de fallas de red (solo la primera vez,
+   necesita internet):
+
+       docker build -t forotec-red fallas
+
+   Es un contenedor que se "pega" a la red de un nodo y le mete
+   retraso, perdida de paquetes o bloqueos, solo en la red de
+   replicacion (el trafico entre nodos). No cambia el sistema.
+
+3. En cada ventana de PowerShell nueva, pega estas tres lineas:
+
+function red { param($nodo) docker run --rm --net "container:nodo-$nodo" --cap-add NET_ADMIN forotec-red @args }
+function escrituras { param($n) docker compose exec -T app-1 python -c "import os,uuid; from app.cliente_datos import ClienteDatos; d=ClienteDatos.desdeEntorno(os.environ); [d.escribir('auditar', {'evento': 'prueba', 'detalle': str(i)}, str(uuid.uuid4())) for i in range($n)]; print('$n escrituras listas')" }
+function comparar { foreach ($n in 1,2,3) { docker compose exec -T "nodo-$n" python -c "import sqlite3; c=sqlite3.connect('file:/data/nodo.db?mode=ro', uri=True); print('nodo-$n', dict(c.execute('select clave, valor from estado_nodo')))" } }
+
+   Que hace cada una:
+     red 3 retraso 300      300 ms de retraso en la red de replicacion de nodo-3
+     red 3 perdida 20       pierde el 20% de los paquetes de nodo-3
+     red 2 bloquear 1       corta la comunicacion entre nodo-2 y nodo-1
+     red 2 desbloquear 1    la regresa
+     red 3 limpiar          quita todo lo anterior en nodo-3
+     red 3 ver              muestra lo que tiene aplicado nodo-3
+     escrituras 50          hace 50 escrituras (eventos de auditoria)
+     comparar               ultimo_seq, seq_confirmado y epoca de los 3 nodos;
+                            si coinciden, los nodos quedaron iguales
+
+4. Cuentas para los escenarios de la tienda (E9, E13, E14, E15):
+   en https://localhost:8443/registro crea tres usuarios:
+       vendedor1, ana1 y luis1, los tres con la contrasena Practica2026
+   Usa tres navegadores o ventanas de incognito, una por usuario.
+   El admin es: admin / TecPuebla2026 (en el zip y en Codespaces).
+
+OJO: los escenarios dejan datos de prueba. Para empezar de cero:
+    docker compose down -v
+    docker compose up -d
+(borra TODO: usuarios, posts y fotos).
+
+Si algo queda raro despues de un escenario:
+    red 1 limpiar
+    red 2 limpiar
+    red 3 limpiar
+    docker compose up -d --force-recreate      (conserva los datos)
+
+
+E0. PRUEBA DE HUMO
+    Provocar:  nada. Entra al foro y abre un hilo con imagen.
+    Esperado:  el monitor muestra los 3 nodos en verde y nodo-1 de
+               principal. "comparar" da el mismo ultimo_seq en los tres.
+
+E1. CAE UNA REPLICA
+    Provocar:  docker compose stop nodo-3
+    Esperado:  nodo-1 sigue de principal. Con 2 de 3 hay mayoria y se
+               puede publicar en el foro y en la tienda.
+    Restaurar: docker compose start nodo-3   (se pone al dia solo)
+    Evidencia: docker compose logs nodo-3 | Select-String "recuperaci"
+
+E2. CAE EL PRINCIPAL
+    Provocar:  docker compose kill nodo-1
+    Esperado:  en 3 a 5 segundos nodo-2 pasa a principal con la epoca
+               + 1. La pagina sigue funcionando y no se pierde nada de
+               lo que ya estaba confirmado.
+    Restaurar: docker compose start nodo-1
+    Evidencia: docker compose logs nodo-2 | Select-String "rol=primario"
+
+E3. REGRESA EL PRINCIPAL ORIGINAL
+    Provocar:  haz E2 y, cuando nodo-2 ya sea principal:
+               docker compose start nodo-1
+    Esperado:  nodo-1 entra como replica, baja lo que le falta y, como
+               tiene mas prioridad, nodo-2 le cede el puesto. nodo-1
+               vuelve a ser principal con otra epoca mas.
+    Evidencia: docker compose logs nodo-2 | Select-String "cedo el rol"
+               docker compose logs nodo-1 | Select-String "rol=primario"
+
+E4. PROCESO CONGELADO
+    Provocar:  docker compose pause nodo-2
+    Esperado:  el monitor lo marca caido. Siguen nodo-1 y nodo-3.
+    Restaurar: docker compose unpause nodo-2   (se pone al dia; "comparar")
+
+E5. EL PRINCIPAL QUEDA AISLADO DE LA RED
+    Provocar:  docker network disconnect proyfin_replicacion nodo-1
+               docker network disconnect proyfin_datos nodo-1
+    Esperado:  nodo-1 queda solo y sin mayoria: deja de aceptar
+               escrituras. nodo-2 pasa a principal. Nunca hay dos
+               principales en la misma epoca (el monitor no muestra
+               "split brain").
+    Restaurar: docker network connect --ip 172.30.30.11 --alias nodo-1 proyfin_replicacion nodo-1
+               docker network connect --ip 172.30.20.11 --alias nodo-1 proyfin_datos nodo-1
+               (nodo-1 ve la epoca mayor, se retira y se pone al dia)
+    Evidencia: docker compose logs nodo-1 | Select-String "me retiro"
+
+E6. LATENCIA ENTRE NODOS
+    Provocar:  red 3 retraso 300
+    Esperado:  publicar en la tienda y crear hilos siguen respondiendo
+               en menos de 1 segundo, porque el principal confirma con
+               nodo-2. nodo-3 recibe los cambios con retraso.
+    Restaurar: red 3 limpiar
+    Evidencia: "red 3 ver" muestra "netem delay 300ms"
+
+E7. PERDIDA DE MENSAJES (tres partes)
+    A. En una replica:
+         red 3 perdida 20
+         escrituras 50
+         red 3 limpiar
+         comparar
+       TCP vuelve a mandar lo que se pierde; los 3 nodos quedan iguales.
+    B. En el principal:
+         red 1 perdida 20
+         escrituras 50
+         red 1 limpiar
+         comparar
+       Algunos envios a las replicas fallan y se reintentan; no quedan
+       huecos.
+    C. Una replica se queda atras y cambia el principal:
+         red 1 bloquear 3            (nodo-1 ya no le manda nada a nodo-3)
+         escrituras 20               (nodo-3 se queda atras)
+         docker compose kill nodo-1  (nodo-2 pasa a principal y le manda
+                                      a nodo-3 lo que le falta)
+         docker compose start nodo-1 (al reiniciar, el bloqueo desaparece)
+         comparar
+       Evidencia: docker compose logs nodo-3 | Select-String "hueco"
+              o:  docker compose logs nodo-2 | Select-String "reconfirmado"
+       (sale una u otra segun el momento exacto del kill)
+
+E8. CAEN DOS NODOS
+    Provocar:  docker compose stop nodo-2 nodo-3
+    Esperado:  no hay mayoria. Se puede ver la pagina, pero publicar,
+               responder o vender muestra "Servicio temporalmente no
+               disponible".
+    Restaurar: docker compose start nodo-2   (con 2 de 3 ya se puede escribir)
+               docker compose start nodo-3
+
+E9. VENTA CONCURRENTE
+    Preparar:  vendedor1 publica un articulo. ana1 y luis1 entran a la
+               publicacion y pulsan "Enviar mensaje al vendedor" (asi
+               quedan como interesados). Luego:
+               docker compose stop nodo-3
+    Provocar:  vendedor1 abre la publicacion en DOS pestanas. En una
+               elige a ana1 y en la otra a luis1 en "Comprador". Pulsa
+               "Marcar vendido" en la primera y luego en la segunda,
+               sin recargar.
+    Esperado:  solo una venta pasa. La segunda pestana muestra "Esta
+               publicacion ya se marco como vendido a ana1" (409),
+               porque su formulario lleva una version vieja.
+    Restaurar: docker compose start nodo-3
+               comparar
+
+E10. CAEN UNA APP Y AUTH
+    Provocar:  docker compose stop app-1   (recarga la pagina varias veces)
+               docker compose stop auth
+    Esperado:  sin app-1, nginx manda todo a app-2 y la pagina sigue
+               igual. Sin auth, quien ya tenia sesion sigue navegando,
+               pero entrar o registrarse muestra "Servicio temporalmente
+               no disponible". Despues de varios intentos, el monitor
+               muestra el circuito de auth abierto.
+    Restaurar: docker compose start app-1 auth
+
+E11. LOG TRUNCADO (RECUPERACION CON CHECKPOINT)
+    Provocar:  docker compose stop nodo-3
+               escrituras 450        (tarda un poco)
+               docker compose start nodo-3
+    Esperado:  cada 200 operaciones se crea un checkpoint y el principal
+               borra de su log lo que ya quedo guardado ahi. Como ya no
+               tiene lo que le falta a nodo-3, nodo-3 descarga el
+               checkpoint completo y luego el resto del log. "comparar"
+               coincide.
+    Evidencia: docker compose logs nodo-3 | Select-String "checkpoint"
+
+E12. PARTICION PARCIAL
+    Provocar:  red 2 bloquear 1        (nodo-2 deja de ver a nodo-1, pero
+                                        nodo-3 si lo ve). Espera 10 s.
+    Esperado:  nodo-2 cree que nodo-1 se cayo e intenta ser principal,
+               pero nodo-3 lo rechaza porque todavia ve a nodo-1. nodo-1
+               sigue como unico principal; nunca hay "split brain".
+    Restaurar: red 2 desbloquear 1
+    Evidencia: docker compose logs nodo-3 | Select-String "rechazada"
+
+E13. TIMEOUT DE MAYORIA AL VENDER
+    Preparar:  vendedor1 publica y ana1 le escribe. El vendedor deja
+               abierta la publicacion con ana1 elegida en "Comprador",
+               listo para pulsar "Marcar vendido".
+    Provocar:  red 2 retraso 2500; red 3 retraso 2500
+               y EN CUANTO TERMINE (tienes unos 3 segundos) pulsa
+               "Marcar vendido".
+    Esperado:  la pagina dice "No pudimos confirmar el cambio; recarga
+               la publicacion en unos segundos": el principal lo guardo,
+               pero los ACK tardan mas de 2 s. Si tardas mas de 3 s, los
+               nodos se dan por caidos y sale "Servicio temporalmente no
+               disponible"; limpia y vuelve a intentarlo.
+    Restaurar: red 2 limpiar; red 3 limpiar
+               Luego el vendedor pulsa ATRAS en el navegador y vuelve a
+               enviar el mismo formulario (mismo id de solicitud).
+    Esperado:  queda vendida a ana1 una sola vez (version 2); el
+               reintento no crea otra operacion.
+
+E14. CALIFICACION DURANTE UN FAILOVER
+    Preparar:  haz una venta de vendedor1 a ana1 (como en E9, sin
+               detener nodos). ana1 abre "Calificar al vendedor" y llena
+               las estrellas. En PowerShell deja escrito, SIN dar Enter:
+               docker compose kill nodo-1
+    Provocar:  red 1 retraso 1000
+               ana1 pulsa "Enviar calificacion" y de inmediato das Enter
+               al kill.
+    Esperado:  nodo-2 pasa a principal. ana1 vuelve con ATRAS y reenvia
+               el mismo formulario. Al final hay EXACTAMENTE UNA
+               calificacion: si la primera alcanzo a confirmarse, el
+               reintento la reconoce por su id; si se quedo solo en
+               nodo-1, al volver nodo-1 se descarta.
+    Restaurar: docker compose start nodo-1   (al reiniciar, el retraso desaparece)
+               comparar
+    Evidencia: docker compose logs nodo-1 | Select-String "DESCARTADA"
+               (solo si la primera no se confirmo)
+
+E15. RECORRIDO COMPLETO SIN FALLAS (por la pagina)
+    1. Registrar dos cuentas e iniciar sesion.
+    2. Foro: abrir un hilo con imagen, responder con una cita (>texto)
+       y un enlace (>>numero).
+    3. Tienda: publicar con fotos, buscar por texto y por categoria.
+    4. Desde la otra cuenta: "Enviar mensaje al vendedor" y platicar
+       por el chat.
+    5. Vendedor: marcar pendiente, editar el precio y marcar vendido.
+    6. Comprador: calificar; revisar Mis compras y el perfil del vendedor.
+    7. Cambiar la contrasena, salir y volver a entrar.
+    8. Accesos prohibidos: abrir el chat de otra persona por URL (403) y
+       entrar a /tienda sin sesion (manda al login).
+    Al final, "comparar" da lo mismo en los 3 nodos.
+
+
+DIRECCIONES
+-----------
+Pagina:   https://localhost:8443
+En red:   https://IP-DE-LA-PC:8443        (la IP la muestra iniciar.bat; ver MANUAL.txt)
+Monitor:  http://localhost:8090
+Nodos:    http://localhost:5001, 5002, 5003   (solo /salud responde sin firma)

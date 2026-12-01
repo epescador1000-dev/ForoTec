@@ -1,0 +1,30 @@
+{
+  // Configuración para abrir ForoTec en GitHub Codespaces.
+  // Al crear el Codespace se genera un .env propio (preparar.sh) y al arrancar se levanta todo (arrancar.sh).
+  "name": "ForoTec",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb"
+  },
+  "forwardPorts": [8443, 8090],
+  "portsAttributes": {
+    "8443": {
+      "label": "ForoTec (página)",
+      "protocol": "https",
+      "onAutoForward": "notify"
+    },
+    "8090": {
+      "label": "Monitor",
+      "onAutoForward": "silent"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
+  },
+  "postCreateCommand": "bash .devcontainer/preparar.sh",
+  "postStartCommand": "bash .devcontainer/arrancar.sh"
+}

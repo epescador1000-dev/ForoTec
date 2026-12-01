@@ -1,0 +1,237 @@
+FORO TEC - COMO CORRERLO EN OTRA COMPUTADORA
+============================================
+
+Lo que necesitas
+----------------
+- Windows 10 u 11.
+- Docker Desktop. Si no lo tienes:
+    1. Descargalo de https://www.docker.com/products/docker-desktop/
+    2. Instalalo con las opciones que trae por defecto.
+    3. Reinicia la computadora si te lo pide.
+    4. Abre Docker Desktop una vez y acepta los terminos.
+- Internet la primera vez (Docker descarga lo que necesita).
+
+No necesitas instalar Python ni nada mas.
+
+
+Que trae la carpeta
+-------------------
+app, auth, comun, nodo, monitor   el codigo de cada servicio
+gateway                           configuracion de nginx (HTTPS)
+fallas                            herramienta para simular fallas de red
+docs                              explicacion del proyecto archivo por archivo (Word)
+.env                              claves del sistema (ya vienen listas)
+iniciar.bat                       arranca todo con doble click
+COMANDOS_DOCKER.txt               comandos y los 16 escenarios de falla
+MANUAL.txt                        este archivo
+
+
+Paso 1. Descomprimir
+--------------------
+Click derecho en ForoTec.zip > "Extraer todo".
+Deja la carpeta en una ruta normal, por ejemplo el Escritorio.
+
+
+Paso 2. Arrancar
+----------------
+Abre la carpeta ForoTec y da doble click en:
+
+    iniciar.bat
+
+Se abre una ventana negra. La primera vez tarda unos minutos
+porque construye todo. Cuando termina abre el navegador solo.
+
+Si Docker Desktop estaba cerrado, iniciar.bat lo abre y espera.
+
+
+Paso 3. Entrar a la pagina
+--------------------------
+La direccion es:
+
+    https://localhost:8443
+
+El navegador va a decir que la conexion "no es privada".
+Es normal: el certificado es local, no de internet.
+Da click en "Configuracion avanzada" y luego en
+"Continuar a localhost".
+
+Usuario administrador (se crea solo la primera vez que arranca):
+    usuario:     admin
+    contrasena:  TecPuebla2026
+
+Para crear otros usuarios usa "Crear cuenta" en la pagina.
+
+Para usar otra contrasena de admin: antes del primer arranque, cambia
+ADMIN_CONTRASENA en el archivo .env (con letras y numeros, minimo 8;
+mejor 12 o mas). Si ya arrancaste, cambiala desde la pagina: entra como
+admin > tu nombre arriba > "Cambiar contrasena".
+
+Monitor (estado de los 3 servidores de datos):
+
+    http://localhost:8090
+
+
+Desde otra computadora de la red
+--------------------------------
+La pagina tambien se puede abrir desde otras computadoras o celulares
+conectados a la MISMA red (el mismo WiFi o el mismo switch).
+
+1. Al terminar, iniciar.bat muestra una linea como:
+
+       En la red:   https://192.168.0.109:8443
+
+   Esa es la direccion para los demas. Si no la ves, abre PowerShell y
+   escribe:
+
+       (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway }).IPv4Address.IPAddress
+
+   No uses direcciones que empiecen con 192.168.56 (son de VirtualBox)
+   ni 172.x (son de Docker o WSL).
+
+2. En la otra computadora o celular abre esa direccion con https:// y
+   el puerto 8443. Tambien sirve http://LA-IP:8080, que redirige solo.
+
+3. El navegador va a avisar que la conexion "no es privada". Es normal:
+   el certificado se genero en la computadora que corre el sistema y los
+   demas no lo conocen. Da click en "Configuracion avanzada" y luego en
+   "Continuar" (en el celular: "Avanzado" > "Acceder al sitio").
+
+4. Si en la otra computadora la pagina se queda cargando y nunca abre,
+   es el firewall de Windows de la computadora que corre el sistema.
+   Docker solo puede recibir conexiones en redes de tipo "Privada":
+
+     a) Configuracion > Red e Internet > (tu WiFi o Ethernet) >
+        Propiedades > Tipo de perfil de red: Privada.
+     b) Si la red debe quedarse como "Publica" (por ejemplo, la red de
+        la escuela), abre "Firewall de Windows Defender" > "Permitir una
+        aplicacion a traves del Firewall" > "Cambiar la configuracion",
+        busca com.docker.backend y marca la casilla "Publica".
+        (Pide permisos de administrador.)
+
+   Para revisar el tipo de red, en PowerShell:
+
+       Get-NetConnectionProfile
+
+5. Las sesiones y todo lo demas funcionan igual que en localhost. Cada
+   persona entra con su propia cuenta.
+
+Que NO se ve desde la red (a proposito):
+- El monitor (puerto 8090) y los nodos (5001 a 5003) solo abren en la
+  computadora que corre el sistema, para que nadie de la red pueda
+  tocar los servidores de datos. Para mostrar el monitor en una
+  exposicion, abrelo en esa misma computadora.
+
+Si la IP de la computadora cambia (el router la puede cambiar al
+reconectarse), vuelve a ver la direccion con el paso 1.
+
+
+En internet, sin avisos de certificado (GitHub Codespaces)
+-----------------------------------------------------------
+Si el proyecto esta en GitHub, se puede correr en la nube de GitHub. La
+pagina queda en una direccion https://...app.github.dev con un
+certificado valido: ningun celular ni computadora muestra el aviso de
+"conexion no privada" y se puede entrar desde cualquier red.
+
+1. En la pagina del repositorio en GitHub: boton verde "Code" >
+   pestana "Codespaces" > "Create codespace on main".
+2. Espera. La primera vez tarda unos 5 minutos: instala Docker, genera
+   un .env con claves nuevas y levanta los 8 contenedores. En la
+   terminal de abajo sale "ForoTec listo."
+3. Abajo, en la pestana PUERTOS, el puerto 8443 (ForoTec) tiene un
+   icono de globo: ahi se abre la pagina. El 8090 es el monitor.
+4. Usuario admin: admin / TecPuebla2026 (la de practica).
+   Si quieres otra, elige su contrasena ANTES de crear el Codespace,
+   sin que quede en el codigo:
+       GitHub > tu foto > Settings > Codespaces > Secrets >
+       New secret: nombre ADMIN_CONTRASENA, valor tu contrasena,
+       y en "Repository access" elige el repositorio ForoTec.
+   Debe tener de 12 a 72 caracteres, con letras y numeros (por ejemplo
+   una frase con un numero: TablonDelTec2026). Si no creas el secreto,
+   o no es segura, se usa TecPuebla2026. Para ver cual quedo, en la
+   terminal del Codespace:
+       grep ADMIN_CONTRASENA .env
+   Tambien se puede cambiar despues desde la pagina: entra como admin >
+   tu nombre arriba > "Cambiar contrasena".
+5. Al principio la pagina solo la puede abrir quien tenga acceso al
+   repositorio. Para que entre cualquiera (por ejemplo, el grupo en la
+   exposicion): clic derecho en el puerto 8443 > Visibilidad del puerto
+   > Public. Al terminar, regresalo a Private.
+
+Ten en cuenta:
+- El Codespace se apaga solo despues de 30 minutos sin uso. Para
+  prenderlo de nuevo: github.com/codespaces > abrir el tuyo. Al
+  arrancar se vuelve a levantar todo solo.
+- La cuenta gratuita de GitHub incluye unas 60 horas al mes de la
+  maquina de 2 nucleos.
+- Los datos viven dentro del Codespace. Si lo borras, se pierden.
+- Los comandos de docker y los escenarios de COMANDOS_DOCKER.txt se
+  escriben en la terminal del Codespace (es Linux: en vez de las
+  funciones de PowerShell, usa los comandos completos).
+- La primera vez que alguien abre un puerto publico, GitHub puede
+  mostrar una pagina propia de aviso con un boton para continuar. No
+  es un error de certificado.
+
+
+Paso 4. Apagar
+--------------
+Abre una terminal (PowerShell) dentro de la carpeta ForoTec y escribe:
+
+    docker compose down
+
+Los datos se guardan. La proxima vez solo vuelve a abrir iniciar.bat.
+
+Si quieres borrar TODO (usuarios, posts, fotos) y empezar de cero:
+
+    docker compose down -v
+
+
+Probar las fallas
+-----------------
+Abre PowerShell dentro de la carpeta ForoTec. Ten abierto el monitor
+(http://localhost:8090) para ver que pasa.
+
+Las fallas basicas se hacen solo con Docker:
+
+Que se cae                  Comando                              Para regresarlo
+--------------------------  -----------------------------------  ---------------------------------
+Un servidor de datos        docker compose stop nodo-3           docker compose start nodo-3
+El servidor principal       docker compose kill nodo-1           docker compose start nodo-1
+Dos servidores de datos     docker compose stop nodo-2 nodo-3    docker compose start nodo-2 nodo-3
+Una copia de la app         docker compose stop app-1            docker compose start app-1
+
+Que debe pasar:
+- Con un servidor de datos caido todo sigue funcionando.
+- Si cae nodo-1, en unos segundos nodo-2 toma su lugar.
+  Cuando nodo-1 regresa, se pone al dia y vuelve a ser el principal.
+- Con dos caidos se puede ver la pagina, pero no publicar.
+- Si cae app-1, la pagina sigue funcionando con app-2.
+
+Las fallas de red (retraso, perdida de mensajes, particiones) usan la
+herramienta de la carpeta fallas. Se construye una sola vez con:
+
+    docker build -t forotec-red fallas
+
+Los 16 escenarios (E0 a E15), paso a paso, con lo que debe pasar y
+como regresar todo, estan en COMANDOS_DOCKER.txt.
+
+
+Si algo falla
+-------------
+"No se encontro docker"
+    Docker Desktop no esta instalado. Ver "Lo que necesitas".
+
+"Docker no respondio en 2 minutos"
+    Abre Docker Desktop a mano, espera a que diga que esta corriendo
+    y vuelve a abrir iniciar.bat.
+
+"port is already allocated" o "puerto en uso"
+    Otro programa usa el puerto 8443, 8080, 8090 o 5001-5003.
+    Cierra ese programa, o cambia PUERTO_HTTPS y PUERTO_HTTP en el
+    archivo .env (abrelo con el Bloc de notas).
+
+La pagina dice que el servicio no esta disponible
+    Espera unos 20 segundos despues de arrancar y recarga.
+
+"docker build -t forotec-red fallas" falla
+    Necesita internet la primera vez para descargar las herramientas
+    de red. Revisa la conexion y vuelve a intentarlo.

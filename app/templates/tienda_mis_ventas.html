@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{# lo vendido, con las estrellas que le dieron #}
+{% block titulo %}Mis ventas{% endblock %}
+{% block cuerpoClase %}tienda{% endblock %}
+{% block contenido %}
+<div class="mk">
+  {% set seccion = 'ventas' %}{% include '_tienda_lateral.html' %}
+  <section class="mk-contenido" aria-labelledby="mk-encabezado">
+    <div class="mk-encabezado"><h1 id="mk-encabezado">Mis ventas</h1></div>
+    {% if not ventas %}
+    <div class="mk-vacio">
+      <p><strong>Todavía no has vendido nada.</strong></p>
+      <p><a class="boton" href="/tienda/nueva">Crear publicación</a></p>
+    </div>
+    {% else %}
+    <ul class="mk-filas">
+      {% for v in ventas %}
+      <li class="mk-fila">
+        <a class="mk-fila-foto" href="/tienda/p/{{ v.id }}" tabindex="-1" aria-hidden="true">{% if v.imagenes %}<img src="/imagenes/tienda/{{ v.imagenes[0] }}_t.webp" alt="" width="72" height="72" loading="lazy">{% endif %}</a>
+        <div class="mk-fila-texto">
+          <a class="mk-fila-titulo" href="/tienda/p/{{ v.id }}">{{ v.titulo }}</a>
+          <span class="mk-fila-precio">{{ v.precio_centavos|dinero }}</span>
+          <span class="mk-suave">Vendido a {{ v.comprador_nombre }} · {{ v.vendido_en }}</span>
+        </div>
+        <span class="mk-fila-lado">{% if v.estrellas %}<span class="mk-estrellas">{{ v.estrellas }} ★</span>{% else %}<span class="mk-suave">sin calificar</span>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

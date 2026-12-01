@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% import '_formulario.html' as f with context %}
+{# perfil: alta, ventas, promedio y calificaciones #}
+{% block titulo %}{{ perfil.nombre }}{% endblock %}
+{% block cuerpoClase %}cuenta{% endblock %}
+{% block contenido %}
+<section class="tarjeta">
+  <h1>{{ perfil.nombre }}</h1>
+  <p class="nota">Cuenta desde {{ perfil.creado[:10] }} · {{ perfil.ventas }} ventas</p>
+  {% if perfil.total_calificaciones %}
+  <p class="precio">{{ '%.1f'|format(perfil.promedio) }} ★ <span class="nota">({{ perfil.total_calificaciones }} calificaciones)</span></p>
+  {% else %}<p>Sin calificaciones todavía.</p>{% endif %}
+  {% if propio %}<p><a href="/cuenta/contrasena">Cambiar contraseña</a></p>{% endif %}
+</section>
+{# cambiar rol: solo admin #}
+{% if esAdmin %}
+<section class="tarjeta">
+  <h2>Rol</h2>
+  <form method="post" action="/perfil/{{ perfil.nombre }}/rol">
+    {{ f.ocultos() }}
+    <label>Rol
+      <select name="rol">{% for r in roles %}<option {% if r == rol %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+    <button type="submit">Cambiar rol</button>
+  </form>
+</section>
+{% endif %}
+{% if perfil.calificaciones %}
+<h2>Calificaciones recientes</h2>
+{% for k in perfil.calificaciones %}
+<article class="tarjeta">
+  <p>{{ k.estrellas }} ★ <span class="nota">de {{ k.comprador_nombre }} · {{ k.creado }}</span></p>
+  {% if k.comentario %}<p class="texto">{{ k.comentario }}</p>{% endif %}
+  {# moderador: borrar calificacion #}
+  {% if moderador %}
+  <form method="post" action="/tienda/calificacion/{{ k.id }}/borrar">
+    {{ f.ocultos() }}<input type="hidden" name="vendedor" value="{{ perfil.nombre }}">
+    <button class="peligro" type="submit">Borrar calificación</button>
+  </form>
+  {% endif %}
+</article>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "_post.html" as p with context %}
+{# Un tablon: cada hilo con su primer post (OP) y las ultimas respuestas #}
+{% block titulo %}/{{ categoria.nombre|abreviatura }}/ - {{ categoria.nombre }}{% endblock %}
+{% block cuerpoClase %}foro{% endblock %}
+{% block contenido %}
+<div class="tablon-titulo">
+  <h1>/{{ categoria.nombre|abreviatura }}/ - {{ categoria.nombre }}</h1>
+</div>
+<hr>
+{% if usuario %}
+<details class="desplegable">
+  <summary>[Iniciar un hilo nuevo]</summary>
+  {{ p.formularioHilo(categoria=categoria) }}
+</details>
+{% else %}
+<p class="navegacion"><a href="/login">[Inicia sesión para publicar]</a></p>
+{% endif %}
+<hr>
+<nav class="navegacion" aria-label="Tablón">
+  <a href="/foro/c/{{ categoria.id }}/catalogo">[Catálogo]</a>
+  <a href="/foro">[Volver]</a>
+</nav>
+<hr>
+{% if not hilos %}<p class="vacio">Todavía no hay hilos en este tablón. Abre el primero con una imagen y un asunto.</p>{% endif %}
+{% for hilo in hilos %}
+{% set urlHilo = "/foro/h/" ~ hilo.id %}
+<div class="hilo">
+  {{ p.post(hilo.op, hilo, True, moderador, urlHilo, enTablon=True) }}
+  {# total_respuestas cuenta tambien al OP, por eso el -1 #}
+  {% set omitidas = hilo.total_respuestas - 1 - hilo.ultimas|length %}
+  {% if omitidas > 0 %}
+  <p class="omitidas">{% if omitidas == 1 %}1 respuesta omitida. Haz clic en Responder para verla.{% else %}{{ omitidas }} respuestas omitidas. Haz clic en Responder para verlas.{% endif %}</p>
+  {% endif %}
+  {% for resp in hilo.ultimas %}
+  <div class="contenedor-respuesta"><span class="flecha" aria-hidden="true">&gt;&gt;</span>{{ p.post(resp, hilo, False, moderador, urlHilo) }}</div>
+  {% endfor %}
+</div>
+<hr>
+{% endfor %}
+<nav class="navegacion" aria-label="Tablón">
+  <a href="/foro/c/{{ categoria.id }}/catalogo">[Catálogo]</a>
+  <a href="/foro">[Volver]</a>
+  <a href="#contenido">[Arriba]</a>
+</nav>
+{% endblock %}

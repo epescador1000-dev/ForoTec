@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "_post.html" as p with context %}
+{# Aquí se ve un hilo completo (modo respuesta): formulario arriba y todos los posts abajo #}
+{% block titulo %}{{ hilo.titulo }}{% endblock %}
+{% block cuerpoClase %}foro{% endblock %}
+{% block contenido %}
+{% set urlHilo = "/foro/h/" ~ hilo.id %}
+<div class="tablon-titulo">
+  {% if categoria %}<h1><a href="/foro/c/{{ categoria.id }}">/{{ categoria.nombre|abreviatura }}/ - {{ categoria.nombre }}</a></h1>{% endif %}
+  <p class="tablon-sub">Modo respuesta</p>
+</div>
+<hr>
+{% if usuario %}
+{{ p.formularioRespuesta(hilo) }}
+{% else %}
+<p class="navegacion"><a href="/login">Inicia sesión</a> o <a href="/registro">crea una cuenta</a> para responder.</p>
+{% endif %}
+<hr>
+<nav class="navegacion" aria-label="Hilo">
+  <a href="/foro/c/{{ hilo.categoria_id }}">[Volver]</a>
+  <a href="/foro/c/{{ hilo.categoria_id }}/catalogo">[Catálogo]</a>
+  <a href="#abajo">[Abajo]</a>
+</nav>
+<hr>
+<div class="hilo">
+  {# Ojo: la primera fila siempre es el OP; las demás son respuestas #}
+  {% for r in respuestas %}
+  {% if loop.first %}
+  {{ p.post(r, hilo, True, moderador, urlHilo) }}
+  {% else %}
+  <div class="contenedor-respuesta"><span class="flecha" aria-hidden="true">&gt;&gt;</span>{{ p.post(r, hilo, False, moderador, urlHilo) }}</div>
+  {% endif %}
+  {% endfor %}
+</div>
+<hr>
+<nav class="navegacion" id="abajo" aria-label="Hilo">
+  <a href="/foro/c/{{ hilo.categoria_id }}">[Volver]</a>
+  <a href="/foro/c/{{ hilo.categoria_id }}/catalogo">[Catálogo]</a>
+  <a href="#contenido">[Arriba]</a>
+</nav>
+{% endblock %}

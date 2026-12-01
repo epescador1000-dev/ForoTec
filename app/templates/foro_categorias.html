@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# Pagina principal del foro: lista de tablones con cuantos hilos tiene cada uno #}
+{% block titulo %}Foro{% endblock %}
+{% block cuerpoClase %}foro{% endblock %}
+{% block contenido %}
+<div class="indice">
+  <img class="indice-logo" src="{{ url_for('static', filename='img/itp.png') }}" width="96" height="96" alt="Escudo del Instituto Tecnológico de Puebla">
+  <h1 class="indice-nombre">ForoTec</h1>
+  <p class="indice-lema">Tablones de la comunidad del Tecnológico de Puebla. Lee sin cuenta; para publicar, entra.</p>
+  <section class="caja" aria-labelledby="titulo-tablones">
+    <h2 id="titulo-tablones" class="caja-titulo">Tablones</h2>
+    <ul class="tablones">
+      {% for tablon in categorias %}
+      <li><a href="/foro/c/{{ tablon.id }}">/{{ tablon.nombre|abreviatura }}/ - {{ tablon.nombre }}</a>
+        <span class="nota">{{ tablon.total_hilos }} {{ "hilo" if tablon.total_hilos == 1 else "hilos" }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {# sin sesion se manda al login en vez de mostrar el boton de nuevo hilo #}
+  <p class="navegacion">{% if usuario %}<a href="/foro/hilo/nuevo">[Iniciar un hilo nuevo]</a>{% else %}<a href="/login">[Inicia sesión para publicar]</a>{% endif %}</p>
+</div>
+{% endblock %}

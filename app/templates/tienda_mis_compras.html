@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{# lo comprado; si falta calificar sale el boton #}
+{% block titulo %}Mis compras{% endblock %}
+{% block cuerpoClase %}tienda{% endblock %}
+{% block contenido %}
+<div class="mk">
+  {% set seccion = 'compras' %}{% include '_tienda_lateral.html' %}
+  <section class="mk-contenido" aria-labelledby="mk-encabezado">
+    <div class="mk-encabezado"><h1 id="mk-encabezado">Mis compras</h1></div>
+    {% if not compras %}
+    <div class="mk-vacio">
+      <p><strong>Todavía no has comprado nada.</strong></p>
+      <p><a href="/tienda">Explorar la tienda</a></p>
+    </div>
+    {% else %}
+    <ul class="mk-filas">
+      {% for c in compras %}
+      <li class="mk-fila">
+        <a class="mk-fila-foto" href="/tienda/p/{{ c.id }}" tabindex="-1" aria-hidden="true">{% if c.imagenes %}<img src="/imagenes/tienda/{{ c.imagenes[0] }}_t.webp" alt="" width="72" height="72" loading="lazy">{% endif %}</a>
+        <div class="mk-fila-texto">
+          <a class="mk-fila-titulo" href="/tienda/p/{{ c.id }}">{{ c.titulo }}</a>
+          <span class="mk-fila-precio">{{ c.precio_centavos|dinero }}</span>
+          <span class="mk-suave">de {{ c.vendedor_nombre }} · {{ c.vendido_en }}</span>
+        </div>
+        <span class="mk-fila-lado">{% if c.calificada %}<span class="mk-suave">calificada</span>
+        {% else %}<a class="boton" href="/tienda/p/{{ c.id }}/calificar">Calificar</a>{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

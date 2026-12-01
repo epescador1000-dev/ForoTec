@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% import '_formulario.html' as f with context %}
+{# calificar: 1 a 5 estrellas + comentario opcional, una vez por venta #}
+{% block titulo %}Calificar{% endblock %}
+{% block cuerpoClase %}tienda{% endblock %}
+{% block contenido %}
+<section class="mk-panel mk-calificar" aria-labelledby="mk-calificar-titulo">
+  <div class="mk-fila mk-fila-plana">
+    {% if pub.imagenes %}<span class="mk-fila-foto"><img src="/imagenes/tienda/{{ pub.imagenes[0] }}_t.webp" alt="" width="72" height="72"></span>{% endif %}
+    <div class="mk-fila-texto">
+      <h1 id="mk-calificar-titulo">Calificar a {{ pub.vendedor_nombre }}</h1>
+      <span class="mk-suave">Por: {{ pub.titulo }} · {{ pub.precio_centavos|dinero }}</span>
+    </div>
+  </div>
+  <form method="post" action="/tienda/p/{{ pub.id }}/calificar">
+    {{ f.ocultos() }}
+    <label>Estrellas
+      <select name="estrellas">{% for n in range(5, 0, -1) %}<option value="{{ n }}">{{ n }} ★</option>{% endfor %}</select></label>
+    <label>Comentario (opcional) <textarea name="comentario" maxlength="500" rows="3"></textarea></label>
+    <button class="mk-principal" type="submit">Enviar calificación</button>
+  </form>
+</section>
+{% endblock %}

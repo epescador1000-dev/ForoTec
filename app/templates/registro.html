@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{# crear cuenta. las reglas de aqui las revisa auth de nuevo #}
+{% block titulo %}Crear cuenta{% endblock %}
+{% block cuerpoClase %}cuenta{% endblock %}
+{% block contenido %}
+<section class="tarjeta estrecha">
+  <h1>Crear cuenta</h1>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <form method="post" action="/registro">
+    <input type="hidden" name="csrf" value="{{ csrfToken }}">
+    <label>Usuario <input name="nombre" value="{{ nombre }}" required maxlength="30" autocomplete="username"></label>
+    <p class="nota">De 3 a 30 caracteres: minúsculas, números o guion bajo.</p>
+    <label>Contraseña <input type="password" name="contrasena" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+    <p class="nota">De 8 a 72 caracteres, con letras y números.</p>
+    <button type="submit">Crear cuenta</button>
+  </form>
+  <p>¿Ya tienes cuenta? <a href="/login">Entra</a>.</p>
+</section>
+{% endblock %}

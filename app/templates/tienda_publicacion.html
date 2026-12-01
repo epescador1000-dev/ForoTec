@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% import '_formulario.html' as f with context %}
+{# pagina de una publicacion. cambia segun quien la ve:
+   comprador -> boton de mensaje; vendedor -> interesados, vender, estado, editar;
+   moderador -> borrar; ya vendida -> el comprador puede calificar #}
+{% block titulo %}{{ pub.titulo }}{% endblock %}
+{% block cuerpoClase %}tienda{% endblock %}
+{% block contenido %}
+<div class="mk-ficha-pagina">
+<p class="mk-migas"><a href="/tienda">Tienda</a> <span aria-hidden="true">›</span> <a href="/tienda?categoria={{ pub.categoria|urlencode }}">{{ pub.categoria }}</a></p>
+
+<article class="mk-ficha">
+  {# galeria sin js: cada miniatura es el label de un radio oculto, el css muestra la del radio marcado #}
+  <div class="mk-galeria">
+    {% if pub.imagenes|length > 1 %}{% for i in pub.imagenes %}
+    <input class="mk-radio" type="radio" name="foto" id="foto-{{ loop.index }}" {% if loop.first %}checked{% endif %} aria-label="Foto {{ loop.index }} de {{ loop.length }}">
+    {% endfor %}{% endif %}
+    <div class="mk-visor">
+      {% for i in pub.imagenes %}
+      <a class="mk-foto mk-foto-{{ loop.index }}" href="/imagenes/tienda/{{ i }}.webp" title="Abrir la foto en tamaño completo">
+        <img src="/imagenes/tienda/{{ i }}.webp" alt="{{ pub.titulo }}, foto {{ loop.index }}"{% if not loop.first %} loading="lazy"{% endif %}>
+      </a>
+      {% else %}
+      <p class="mk-sin-foto">Sin fotos</p>
+      {% endfor %}
+    </div>
+    {% if pub.imagenes|length > 1 %}
+    <div class="mk-miniaturas">
+      {% for i in pub.imagenes %}
+      <label class="mk-mini mk-mini-{{ loop.index }}" for="foto-{{ loop.index }}"><img src="/imagenes/tienda/{{ i }}_t.webp" alt="" width="64" height="64"><span class="mk-oculto">Ver foto {{ loop.index }}</span></label>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="mk-info">
+    <h1 class="mk-ficha-titulo">{{ pub.titulo }}</h1>
+    <p class="mk-ficha-precio">{{ pub.precio_centavos|dinero }}</p>
+    <p class="mk-suave">Publicado {{ pub.creado|hace }} en {{ pub.zona }}</p>
+    <p>
+      {% if pub.estado == 'vendido' %}<span class="mk-estado vendido">Vendido</span>
+      {% elif pub.estado == 'pendiente' %}<span class="mk-estado pendiente">Pendiente</span>
+      {% else %}<span class="mk-estado ok">Disponible</span>{% endif %}
+    </p>
+
+    {% if pub.estado == 'vendido' %}
+      <p class="mk-aviso">Vendido a {{ pub.comprador_nombre }} el {{ pub.vendido_en }}.</p>
+      {% if pub.comprador_id == usuario.id %}<p><a class="boton mk-principal" href="/tienda/p/{{ pub.id }}/calificar">Calificar al vendedor</a></p>{% endif %}
+    {% elif not esVendedor %}
+      <form class="mk-contactar" method="post" action="/tienda/p/{{ pub.id }}/contactar">
+        {{ f.ocultos() }}<button class="mk-principal" type="submit"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Enviar mensaje al vendedor</button>
+      </form>
+    {% else %}
+      <p class="mk-aviso">Es tu publicación. Adminístrala abajo.</p>
+    {% endif %}
+
+    <section class="mk-seccion" aria-labelledby="mk-detalles">
+      <h2 id="mk-detalles">Detalles</h2>
+      <dl class="mk-datos">
+        <dt>Categoría</dt><dd><a href="/tienda?categoria={{ pub.categoria|urlencode }}">{{ pub.categoria }}</a></dd>
+        <dt>Zona</dt><dd>{{ pub.zona }}</dd>
+      </dl>
+      {% if pub.descripcion %}<p class="texto">{{ pub.descripcion }}</p>{% endif %}
+    </section>
+
+    <section class="mk-seccion" aria-labelledby="mk-vendedor">
+      <h2 id="mk-vendedor">Información del vendedor</h2>
+      <div class="mk-vendedor">
+        <span class="mk-inicial" aria-hidden="true">{{ pub.vendedor_nombre[:1]|upper }}</span>
+        <div>
+          <a class="mk-vendedor-nombre" href="/perfil/{{ pub.vendedor_nombre }}">{{ pub.vendedor_nombre }}</a>
+          {% if perfil %}
+          <p class="mk-suave">{% if perfil.total_calificaciones %}{{ '%.1f'|format(perfil.promedio) }} ★ ({{ perfil.total_calificaciones }} calificaciones){% else %}Sin calificaciones{% endif %}
+            · {{ perfil.ventas }} ventas</p>
+          <p class="mk-suave">Cuenta desde {{ perfil.creado[:10] }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+  </div>
+</article>
+
+{% if esVendedor and pub.estado != 'vendido' %}
+{# panel del vendedor. todos los forms mandan la version #}
+<div class="mk-administrar">
+  <section class="mk-panel" aria-labelledby="mk-interesados">
+    <h2 id="mk-interesados">Interesados</h2>
+    {% if interesados %}
+    <ul class="mk-interesados">
+      {% for i in interesados %}<li><span class="mk-inicial chica" aria-hidden="true">{{ i.nombre[:1]|upper }}</span> <span>{{ i.nombre }}</span> <a href="/chat/{{ i.conversacion_id }}">ver conversación</a></li>{% endfor %}
+    </ul>
+    <form method="post" action="/tienda/p/{{ pub.id }}/vendido">
+      {{ f.ocultos() }}<input type="hidden" name="version" value="{{ pub.version }}">
+      <label>Comprador
+        <select name="comprador_id">{% for i in interesados %}<option value="{{ i.id }}">{{ i.nombre }}</option>{% endfor %}</select></label>
+      <button type="submit">Marcar vendido</button>
+    </form>
+    {% else %}<p class="mk-suave">Nadie te ha escrito todavía sobre esta publicación.</p>{% endif %}
+    <h3>Estado</h3>
+    <form method="post" action="/tienda/p/{{ pub.id }}/estado">
+      {{ f.ocultos() }}<input type="hidden" name="version" value="{{ pub.version }}">
+      {% if pub.estado == 'disponible' %}
+        <input type="hidden" name="estado" value="pendiente"><button class="secundario" type="submit">Marcar pendiente</button>
+      {% else %}
+        <input type="hidden" name="estado" value="disponible"><button class="secundario" type="submit">Volver a disponible</button>
+      {% endif %}
+    </form>
+  </section>
+
+  <section class="mk-panel" aria-labelledby="mk-editar">
+    <h2 id="mk-editar">Editar</h2>
+    <form method="post" action="/tienda/p/{{ pub.id }}/editar">
+      {{ f.ocultos() }}<input type="hidden" name="version" value="{{ pub.version }}">
+      <label>Título <input name="titulo" value="{{ pub.titulo }}" required maxlength="120"></label>
+      <label>Descripción <textarea name="descripcion" maxlength="2000" rows="4">{{ pub.descripcion }}</textarea></label>
+      <div class="mk-par">
+        <label>Precio <input name="precio" value="{{ precio }}" required inputmode="decimal"></label>
+        <label>Zona <input name="zona" value="{{ pub.zona }}" required maxlength="60"></label>
+      </div>
+      <label>Categoría
+        <select name="categoria">{% for c in categorias %}<option {% if c == pub.categoria %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+      <button type="submit">Guardar cambios</button>
+    </form>
+  </section>
+</div>
+{% endif %}
+
+{% if (esVendedor and pub.estado != 'vendido') or moderador %}
+<form class="mk-borrar" method="post" action="/tienda/p/{{ pub.id }}/borrar">
+  {{ f.ocultos() }}<button class="peligro" type="submit">Borrar publicación</button>
+</form>
+{% endif %}
+</div>
+{% endblock %}
