@@ -321,7 +321,7 @@ comparar() { for n in 1 2 3; do docker compose exec -T nodo-$n python -c "import
 5. Cuentas de practica: registralas en la pagina del Codespace igual
    que en Windows (vendedor1, ana1 y luis1 con Practica2026).
 
-Si "red" marca un error de tc o de iptables, ese Codespace no permite
+Si "red" marca un error de tc o de iptables, ese Codespace no deja
 modificar la red de los contenedores; los escenarios E6, E7, E12, E13
 y E14 se hacen entonces en una computadora con Docker Desktop. Los demas
 funcionan igual.
