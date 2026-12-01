@@ -10,7 +10,6 @@ Archivos de ayuda:
                           local y en GitHub Codespaces
     COMANDOS_DOCKER.txt   comandos de Docker y los 16 escenarios de falla
                           (E0 a E15), en Windows y en Codespaces
-    docs/                 explicacion del proyecto archivo por archivo (Word)
 
 Las pruebas unitarias y la simulacion automatica de fallas estan
 archivadas en ProyFin_archivos_no_funcionales.zip, en la carpeta superior.
