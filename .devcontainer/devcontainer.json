@@ -2,7 +2,7 @@
   // Configuración para abrir ForoTec en GitHub Codespaces.
   // Al crear el Codespace se genera un .env propio (preparar.sh) y al arrancar se levanta todo (arrancar.sh).
   "name": "ForoTec",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
   "features": {
     "ghcr.io/devcontainers/features/docker-in-docker:2": {}
   },
