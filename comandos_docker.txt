@@ -292,7 +292,7 @@ E15. RECORRIDO COMPLETO SIN FALLAS (por la pagina)
 EN GITHUB CODESPACES
 ===================================================================
 
-Los mismos escenarios se pueden hacer en un Codespace (ver MANUAL.txt
+Los mismos escenarios se pueden hacer en un Codespace (ver manual.txt
 para abrirlo). Diferencias con Windows:
 
 - La terminal es Linux (bash), no PowerShell. Los comandos de docker son
@@ -398,7 +398,7 @@ Para empezar de cero en el Codespace:
 DIRECCIONES
 -----------
 Pagina:   https://localhost:8443
-En red:   https://IP-DE-LA-PC:8443        (la IP la muestra iniciar.bat; ver MANUAL.txt)
+En red:   https://IP-DE-LA-PC:8443        (la IP la muestra iniciar.bat; ver manual.txt)
 Monitor:  http://localhost:8090
 Nodos:    http://localhost:5001, 5002, 5003   (solo /salud responde sin firma)
 Codespaces: pestana PUERTOS > 8443 (pagina) y 8090 (monitor)

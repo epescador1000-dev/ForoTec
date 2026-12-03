@@ -1,0 +1,26 @@
+==================================================================
+CAMBIOS EN LA BASE DE DATOS (se copian a los 3 nodos)
+==================================================================
+Con el sistema corriendo, desde la carpeta del proyecto.
+NUNCA editar nodo.db a mano: las 3 copias dejan de coincidir.
+
+Ver datos (solo lee):
+docker compose exec nodo-1 python -m nodo.modificar_bd "SELECT id, nombre, rol FROM usuarios"
+docker compose exec nodo-1 python -m nodo.modificar_bd "PRAGMA table_info(usuarios)"
+
+Cambiar datos (INSERT, UPDATE, DELETE, REPLACE):
+docker compose exec nodo-1 python -m nodo.modificar_bd "UPDATE usuarios SET rol='moderador' WHERE nombre='ana'"
+docker compose exec nodo-1 python -m nodo.modificar_bd "DELETE FROM calificaciones WHERE id=5"
+
+Cambiar tablas (CREATE, ALTER, DROP):
+docker compose exec nodo-1 python -m nodo.modificar_bd "ALTER TABLE usuarios ADD COLUMN carrera TEXT"
+  -> agregarla tambien en nodo/almacen.py (ESQUEMA o COLUMNAS_NUEVAS) para que una base nueva la tenga.
+
+Reglas:
+- Un comando por llamada.
+- Prohibido: log_operaciones, estado_nodo, random(), datetime('now'), CURRENT_DATE/TIME.
+  Las fechas van fijas: '2026-12-03T12:00:00Z'.
+- Si el SQL falla, no se aplica en ningun nodo.
+- Cada cambio queda en la tabla auditoria.
+- Si nodo-1 esta caido, usar nodo-2 o nodo-3.
+- Detalles: manual.txt, seccion "Modificar el sistema".

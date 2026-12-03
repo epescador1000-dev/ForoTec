@@ -6,9 +6,10 @@ prioridad, mayoria = 2), un servicio de autenticacion, 2 replicas de la
 aplicacion Flask y un gateway nginx con HTTPS. Todo corre en Docker.
 
 Archivos de ayuda:
-    MANUAL.txt            como correrlo en una computadora, desde la red
-                          local y en GitHub Codespaces
-    COMANDOS_DOCKER.txt   comandos de Docker y los 16 escenarios de falla
+    manual.txt            como correrlo en una computadora, desde la red
+                          local y en GitHub Codespaces; como modificar
+                          el codigo y la base de datos
+    comandos_docker.txt   comandos de Docker y los 16 escenarios de falla
                           (E0 a E15), en Windows y en Codespaces
 
 Las pruebas unitarias y la simulacion automatica de fallas estan
@@ -18,11 +19,11 @@ archivadas en ProyFin_archivos_no_funcionales.zip, en la carpeta superior.
 FORMAS DE USARLO
 ----------------
 1. En una computadora con Windows y Docker Desktop: iniciar.bat
-   (ver MANUAL.txt, pasos 1 a 4).
+   (ver manual.txt, pasos 1 a 4).
 2. Desde otras computadoras o celulares de la misma red: con la IP que
-   muestra iniciar.bat (ver MANUAL.txt, "Desde otra computadora de la red").
+   muestra iniciar.bat (ver manual.txt, "Desde otra computadora de la red").
 3. En GitHub Codespaces, sin instalar nada y sin aviso de certificado
-   (ver abajo y MANUAL.txt).
+   (ver abajo y manual.txt).
 
 
 EN GITHUB
@@ -45,9 +46,9 @@ Hacer publica la pagina (para que entre gente sin cuenta de GitHub):
 Hacer publico el repositorio (el codigo):
     Settings > General > hasta abajo, "Danger Zone" > Change visibility >
     Make public. Antes de hacerlo, cambia la contrasena de practica del
-    admin (ver MANUAL.txt): al ser publico, cualquiera puede leerla.
+    admin (ver manual.txt): al ser publico, cualquiera puede leerla.
 
-Los escenarios de falla en Codespaces estan en COMANDOS_DOCKER.txt,
+Los escenarios de falla en Codespaces estan en comandos_docker.txt,
 seccion "EN GITHUB CODESPACES".
 
 
@@ -114,7 +115,7 @@ Para no tener aviso de certificado en esta computadora (mkcert):
        Add-Content C:\Windows\System32\drivers\etc\hosts "`r`n127.0.0.1  forotec.test"; ipconfig /flushdns
     5. DOMINIO=forotec.test en .env y docker compose up -d gateway
 Otros dispositivos de la red tienen que instalar el certificado raiz de
-mkcert (ver MANUAL.txt) o usar Codespaces.
+mkcert (ver manual.txt) o usar Codespaces.
 
 
 USUARIOS

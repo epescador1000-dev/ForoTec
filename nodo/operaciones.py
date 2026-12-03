@@ -35,7 +35,8 @@ NIVEL_POR_TIPO = {
     **dict.fromkeys(("abrir_conversacion", "enviar_mensaje"), "mayoria_sesion"),
     **dict.fromkeys(("crear_usuario", "cambiar_rol", "cambiar_contrasena", "borrar_respuesta",
                      "publicar", "editar_publicacion", "cambiar_estado", "marcar_vendido",
-                     "borrar_publicacion", "calificar", "borrar_calificacion", "auditar"), "mayoria"),
+                     "borrar_publicacion", "calificar", "borrar_calificacion", "auditar", "sql"),
+                    "mayoria"),
 }
 
 
@@ -454,6 +455,27 @@ def _rAuditar(conn, sol, ahora):
     return Resolucion(d)
 
 
+# Operación "sql" (la usa nodo/modificar_bd.py): un comando SQL libre que pasa por el log, así se
+# aplica igual en todos los nodos. Solo estos comandos: BEGIN, COMMIT, ATTACH o VACUUM romperían la
+# transacción de Almacen.registrar.
+SQL_PERMITIDO = ("insert", "update", "delete", "replace", "create", "alter", "drop")
+# Las tablas del log y del estado son de la replicación; y random() o la hora actual darían un
+# resultado distinto en cada nodo. shortcut: es una revisión por texto, no un análisis del SQL.
+_SQL_PROHIBIDO = re.compile(r"log_operaciones|estado_nodo|random\s*\(|'now'|current_(date|time)", re.I)
+
+
+def _rSql(conn, sol, ahora):
+    sql = _texto(sol, "sql", 1, 100_000).strip()
+    if (sql.split(None, 1) or [""])[0].lower() not in SQL_PERMITIDO:
+        raise _invalido("Solo se aceptan INSERT, UPDATE, DELETE, REPLACE, CREATE, ALTER o DROP.")
+    if _SQL_PROHIBIDO.search(sql):
+        raise _invalido("No se permite tocar log_operaciones ni estado_nodo, ni usar random() o la "
+                        "hora actual (cada nodo daría otro resultado). Escribe el valor fijo.")
+    d = {"sql": sql}
+    _auditoria(conn, d, None, "sql", sql[:2000], ahora)
+    return Resolucion(d)
+
+
 # Tipo de operación -> su resolvedor.
 RESOLVEDORES = {
     "crear_usuario": _rCrearUsuario, "cambiar_rol": _rCambiarRol,
@@ -463,7 +485,7 @@ RESOLVEDORES = {
     "cambiar_estado": _rCambiarEstado, "marcar_vendido": _rMarcarVendido,
     "borrar_publicacion": _rBorrarPublicacion, "calificar": _rCalificar,
     "borrar_calificacion": _rBorrarCalificacion, "abrir_conversacion": _rAbrirConversacion,
-    "enviar_mensaje": _rEnviarMensaje, "auditar": _rAuditar,
+    "enviar_mensaje": _rEnviarMensaje, "auditar": _rAuditar, "sql": _rSql,
 }
 
 
@@ -593,6 +615,15 @@ def _aAuditar(conn, op):
     _insertarAuditoria(conn, op.datos)
 
 
+def _aSql(conn, op):
+    # Si falla en el primario, registrar() hace ROLLBACK y no llega al log ni a las réplicas.
+    try:
+        conn.execute(op.datos["sql"])
+    except sqlite3.Error as e:
+        raise ErrorNegocio(400, "sql_invalido", f"La base rechazó el SQL: {e}") from None
+    _insertarAuditoria(conn, op.datos)
+
+
 # Tipo de operación -> su aplicador.
 APLICADORES = {
     "crear_usuario": _aCrearUsuario, "cambiar_rol": _aCambiarRol,
@@ -602,7 +633,7 @@ APLICADORES = {
     "cambiar_estado": _aCambiarEstado, "marcar_vendido": _aMarcarVendido,
     "borrar_publicacion": _aBorrarPublicacion, "calificar": _aCalificar,
     "borrar_calificacion": _aBorrarCalificacion, "abrir_conversacion": _aAbrirConversacion,
-    "enviar_mensaje": _aEnviarMensaje, "auditar": _aAuditar,
+    "enviar_mensaje": _aEnviarMensaje, "auditar": _aAuditar, "sql": _aSql,
 }
 
 
