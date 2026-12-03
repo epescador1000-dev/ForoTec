@@ -274,7 +274,7 @@ comando, desde PowerShell dentro de la carpeta del proyecto.
       estilo o configuracion de nginx
     Solo el archivo .env                  docker compose up -d
                                           (restart NO lee el .env nuevo)
-    Datos de la base                      ver "4. La base de datos"
+    Datos de la base                      ver "5. La base de datos"
 
     Los datos se conservan al reconstruir (viven en los volumenes
     datos-1, datos-2, datos-3 e imagenes). Para empezar con la base
@@ -286,6 +286,22 @@ comando, desde PowerShell dentro de la carpeta del proyecto.
         docker compose logs -f app-1      mensajes de un contenedor
     (los nombres son nodo-1, nodo-2, nodo-3, auth, app-1, app-2,
     gateway y monitor)
+
+    Durante la demostracion (sin que la pagina se caiga):
+    "docker compose up -d --build" reinicia app-1 y app-2 al mismo
+    tiempo y la pagina da error 502 unos segundos. En vivo, aplica el
+    cambio de uno en uno (probado: 0 errores, unos 10 segundos):
+      Paginas, estilos o rutas (carpeta app):
+        docker compose build app-1 app-2
+        docker compose up -d --no-deps app-1
+        docker compose up -d --no-deps app-2
+      Codigo de los nodos (carpeta nodo), uno por uno, esperando a que
+      el monitor lo muestre en verde antes de seguir con el otro:
+        docker compose up -d --build --no-deps nodo-3
+        docker compose up -d --build --no-deps nodo-2
+        docker compose up -d --build --no-deps nodo-1
+      Datos de la base: modificar_bd (punto 5); no reinicia nada.
+    En el Codespace, antes de esos comandos: git pull.
 
 2. Donde esta cada cosa
     Paginas (HTML)                  app/templates
