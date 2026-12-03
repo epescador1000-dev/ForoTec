@@ -63,7 +63,7 @@ echo Monitor:     http://localhost:8090
 rem Direccion para otras computadoras de la misma red (la IP del adaptador con puerta de enlace).
 set "IPRED="
 for /f "usebackq delims=" %%i in (`powershell -NoProfile -Command "(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4Address.IPAddress"`) do set "IPRED=%%i"
-if defined IPRED echo En la red:   https://%IPRED%:%PUERTO_HTTPS%   (desde otras computadoras; ver MANUAL.txt)
+if defined IPRED echo En la red:   https://%IPRED%:%PUERTO_HTTPS%   (desde otras computadoras; ver manual.txt)
 echo Para detener: docker compose down
 start "" "https://%DOMINIO%:%PUERTO_HTTPS%"
 

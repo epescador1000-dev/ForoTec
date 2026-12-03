@@ -1,0 +1,457 @@
+FORO TEC - COMO CORRERLO EN OTRA COMPUTADORA
+============================================
+
+Lo que necesitas
+----------------
+- Windows 10 u 11.
+- Docker Desktop. Si no lo tienes:
+    1. Descargalo de https://www.docker.com/products/docker-desktop/
+    2. Instalalo con las opciones que trae por defecto.
+    3. Reinicia la computadora si te lo pide.
+    4. Abre Docker Desktop una vez y acepta los terminos.
+- Internet la primera vez (Docker descarga lo que necesita).
+
+No necesitas instalar Python ni nada mas.
+
+
+Que trae la carpeta
+-------------------
+app, auth, comun, nodo, monitor   el codigo de cada servicio
+gateway                           configuracion de nginx (HTTPS)
+fallas                            herramienta para simular fallas de red
+.env                              claves del sistema (ya vienen listas)
+iniciar.bat                       arranca todo con doble click
+comandos_docker.txt               comandos y los 16 escenarios de falla
+manual.txt                        este archivo
+
+
+Paso 1. Descomprimir
+--------------------
+Click derecho en ForoTec.zip > "Extraer todo".
+Deja la carpeta en una ruta normal, por ejemplo el Escritorio.
+
+
+Paso 2. Arrancar
+----------------
+Abre la carpeta ForoTec y da doble click en:
+
+    iniciar.bat
+
+Se abre una ventana negra. La primera vez tarda unos minutos
+porque construye todo. Cuando termina abre el navegador solo.
+
+Si Docker Desktop estaba cerrado, iniciar.bat lo abre y espera.
+
+
+Paso 3. Entrar a la pagina
+--------------------------
+La direccion es:
+
+    https://localhost:8443
+
+El navegador va a decir que la conexion "no es privada".
+Es normal: el certificado es local, no de internet.
+Da click en "Configuracion avanzada" y luego en
+"Continuar a localhost".
+
+Usuario administrador (se crea solo la primera vez que arranca):
+    usuario:     admin
+    contrasena:  TecPuebla2026
+
+Para crear otros usuarios usa "Crear cuenta" en la pagina.
+
+Para usar otra contrasena de admin: antes del primer arranque, cambia
+ADMIN_CONTRASENA en el archivo .env (con letras y numeros, minimo 8;
+mejor 12 o mas). Si ya arrancaste, cambiala desde la pagina: entra como
+admin > tu nombre arriba > "Cambiar contrasena". Si se olvido, ver
+"Modificar el sistema", punto 5.
+
+Monitor (estado de los 3 servidores de datos):
+
+    http://localhost:8090
+
+
+Desde otra computadora de la red
+--------------------------------
+La pagina tambien se puede abrir desde otras computadoras o celulares
+conectados a la MISMA red (el mismo WiFi o el mismo switch).
+
+1. Al terminar, iniciar.bat muestra una linea como:
+
+       En la red:   https://192.168.0.109:8443
+
+   Esa es la direccion para los demas. Si no la ves, abre PowerShell y
+   escribe:
+
+       (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway }).IPv4Address.IPAddress
+
+   No uses direcciones que empiecen con 192.168.56 (son de VirtualBox)
+   ni 172.x (son de Docker o WSL).
+
+2. En la otra computadora o celular abre esa direccion con https:// y
+   el puerto 8443. Tambien sirve http://LA-IP:8080, que redirige solo.
+
+3. El navegador va a avisar que la conexion "no es privada". Es normal:
+   el certificado se genero en la computadora que corre el sistema y los
+   demas no lo conocen. Da click en "Configuracion avanzada" y luego en
+   "Continuar" (en el celular: "Avanzado" > "Acceder al sitio").
+
+4. Si en la otra computadora la pagina se queda cargando y nunca abre,
+   es el firewall de Windows de la computadora que corre el sistema.
+   Docker solo puede recibir conexiones en redes de tipo "Privada":
+
+     a) Configuracion > Red e Internet > (tu WiFi o Ethernet) >
+        Propiedades > Tipo de perfil de red: Privada.
+     b) Si la red debe quedarse como "Publica" (por ejemplo, la red de
+        la escuela), abre "Firewall de Windows Defender" > "Permitir una
+        aplicacion a traves del Firewall" > "Cambiar la configuracion",
+        busca com.docker.backend y marca la casilla "Publica".
+        (Pide permisos de administrador.)
+
+   Para revisar el tipo de red, en PowerShell:
+
+       Get-NetConnectionProfile
+
+5. Las sesiones y todo lo demas funcionan igual que en localhost. Cada
+   persona entra con su propia cuenta.
+
+Que NO se ve desde la red (a proposito):
+- El monitor (puerto 8090) y los nodos (5001 a 5003) solo abren en la
+  computadora que corre el sistema, para que nadie de la red pueda
+  tocar los servidores de datos. Para mostrar el monitor en una
+  exposicion, abrelo en esa misma computadora.
+
+Si la IP de la computadora cambia (el router la puede cambiar al
+reconectarse), vuelve a ver la direccion con el paso 1.
+
+
+En internet, sin avisos de certificado (GitHub Codespaces)
+-----------------------------------------------------------
+Si el proyecto esta en GitHub, se puede correr en la nube de GitHub. La
+pagina queda en una direccion https://...app.github.dev con un
+certificado valido: ningun celular ni computadora muestra el aviso de
+"conexion no privada" y se puede entrar desde cualquier red.
+
+1. En la pagina del repositorio en GitHub: boton verde "Code" >
+   pestana "Codespaces" > "Create codespace on main".
+2. Espera. La primera vez tarda unos 5 minutos: instala Docker, genera
+   un .env con claves nuevas y levanta los 8 contenedores. En la
+   terminal de abajo sale "ForoTec listo."
+3. Abajo, en la pestana PUERTOS, el puerto 8443 (ForoTec) tiene un
+   icono de globo: ahi se abre la pagina. El 8090 es el monitor.
+4. Usuario admin: admin / TecPuebla2026 (la de practica).
+   Si quieres otra, elige su contrasena ANTES de crear el Codespace,
+   sin que quede en el codigo:
+       GitHub > tu foto > Settings > Codespaces > Secrets >
+       New secret: nombre ADMIN_CONTRASENA, valor tu contrasena,
+       y en "Repository access" elige el repositorio ForoTec.
+   Debe tener de 12 a 72 caracteres, con letras y numeros (por ejemplo
+   una frase con un numero: TablonDelTec2026). Si no creas el secreto,
+   o no es segura, se usa TecPuebla2026. Para ver cual quedo, en la
+   terminal del Codespace:
+       grep ADMIN_CONTRASENA .env
+   Tambien se puede cambiar despues desde la pagina: entra como admin >
+   tu nombre arriba > "Cambiar contrasena".
+5. Al principio la pagina solo la puede abrir quien tenga acceso al
+   repositorio. Para que entre cualquiera (por ejemplo, el grupo en la
+   exposicion): clic derecho en el puerto 8443 > Visibilidad del puerto
+   > Public. Al terminar, regresalo a Private.
+6. Para que cada integrante abra su propio Codespace: en el repositorio,
+   Settings > Collaborators > Add people, con su usuario de GitHub. Cada
+   Codespace es independiente: tiene sus propios datos y su propio .env.
+
+Hacer publico el repositorio
+- - - - - - - - - - - - - - -
+Hacer publica la PAGINA (paso 5) no hace publico el codigo. Si tambien
+quieres que cualquiera pueda ver el codigo en GitHub:
+    Settings > General > hasta abajo, "Danger Zone" > Change visibility >
+    Change to public > confirma escribiendo el nombre del repositorio.
+Antes de hacerlo:
+- Cambia la contrasena de practica del admin (TecPuebla2026): al ser
+  publico, cualquiera puede leerla en este manual. Usa el secreto
+  ADMIN_CONTRASENA del paso 4 o cambiala desde la pagina.
+- El .env y los certificados nunca se suben, asi que las claves de cada
+  computadora o Codespace no quedan expuestas.
+- Con el repositorio publico, cualquier persona puede crear su propio
+  Codespace del proyecto (con sus propias horas gratuitas, no las tuyas).
+Para regresarlo a privado: el mismo lugar > Change to private.
+
+Ten en cuenta:
+- El Codespace se apaga solo despues de 30 minutos sin uso. Para
+  prenderlo de nuevo: github.com/codespaces > abrir el tuyo. Al
+  arrancar se vuelve a levantar todo solo.
+- La cuenta gratuita de GitHub incluye unas 60 horas al mes de la
+  maquina de 2 nucleos.
+- Los datos viven dentro del Codespace. Si lo borras, se pierden.
+- Los 16 escenarios de falla tambien se hacen en Codespaces, en su
+  terminal (es Linux): ver la seccion "EN GITHUB CODESPACES" de
+  comandos_docker.txt, que trae las funciones para bash.
+- La primera vez que alguien abre un puerto publico, GitHub puede
+  mostrar una pagina propia de aviso con un boton para continuar. No
+  es un error de certificado.
+
+
+Paso 4. Apagar
+--------------
+Abre una terminal (PowerShell) dentro de la carpeta ForoTec y escribe:
+
+    docker compose down
+
+Los datos se guardan. La proxima vez solo vuelve a abrir iniciar.bat.
+
+Si quieres borrar TODO (usuarios, posts, fotos) y empezar de cero:
+
+    docker compose down -v
+
+
+Probar las fallas
+-----------------
+Abre PowerShell dentro de la carpeta ForoTec. Ten abierto el monitor
+(http://localhost:8090) para ver que pasa.
+
+Las fallas basicas se hacen solo con Docker:
+
+Que se cae                  Comando                              Para regresarlo
+--------------------------  -----------------------------------  ---------------------------------
+Un servidor de datos        docker compose stop nodo-3           docker compose start nodo-3
+El servidor principal       docker compose kill nodo-1           docker compose start nodo-1
+Dos servidores de datos     docker compose stop nodo-2 nodo-3    docker compose start nodo-2 nodo-3
+Una copia de la app         docker compose stop app-1            docker compose start app-1
+
+Que debe pasar:
+- Con un servidor de datos caido todo sigue funcionando.
+- Si cae nodo-1, en unos segundos nodo-2 toma su lugar.
+  Cuando nodo-1 regresa, se pone al dia y vuelve a ser el principal.
+- Con dos caidos se puede ver la pagina, pero no publicar.
+- Si cae app-1, la pagina sigue funcionando con app-2.
+
+Las fallas de red (retraso, perdida de mensajes, particiones) usan la
+herramienta de la carpeta fallas. Se construye una sola vez con:
+
+    docker build -t forotec-red fallas
+
+Los 16 escenarios (E0 a E15), paso a paso, con lo que debe pasar y
+como regresar todo, estan en comandos_docker.txt.
+
+
+Modificar el sistema
+--------------------
+Todo se cambia en los archivos de esta carpeta y luego se aplica con un
+comando, desde PowerShell dentro de la carpeta del proyecto.
+
+1. Como aplicar un cambio
+    Cambiaste...                          Comando
+    ------------------------------------  ----------------------------------
+    Cualquier archivo de codigo, pagina,  docker compose up -d --build
+      estilo o configuracion de nginx
+    Solo el archivo .env                  docker compose up -d
+                                          (restart NO lee el .env nuevo)
+    Datos de la base                      ver "4. La base de datos"
+
+    Los datos se conservan al reconstruir (viven en los volumenes
+    datos-1, datos-2, datos-3 e imagenes). Para empezar con la base
+    vacia: docker compose down -v (BORRA usuarios, posts, ventas e
+    imagenes).
+
+    Para ver errores despues de un cambio:
+        docker compose ps                 que contenedores estan arriba
+        docker compose logs -f app-1      mensajes de un contenedor
+    (los nombres son nodo-1, nodo-2, nodo-3, auth, app-1, app-2,
+    gateway y monitor)
+
+2. Donde esta cada cosa
+    Paginas (HTML)                  app/templates
+    Estilos, JavaScript, logos      app/static (logos en app/static/img)
+    Rutas de la pagina              app/foro.py, app/tienda.py, app/chat.py,
+                                    app/cuenta.py (perfil, login, registro)
+    Fechas y formato de los posts   app/formato.py
+    Fotos (tamano, formatos)        app/imagenes.py
+    Sesion, CSRF, errores           app/servidor.py
+    Como la app habla con los nodos app/cliente_datos.py
+    Login, registro, contrasenas    auth/servidor.py
+    Firmas, JWT, cifrado del chat   comun/seguridad.py
+    Tablas de la base               nodo/almacen.py (ESQUEMA)
+    Lecturas de la base             nodo/consultas.py (CONSULTAS)
+    Escrituras y reglas de negocio  nodo/operaciones.py
+    Replicacion y failover          nodo/replicacion.py, nodo/failover.py,
+                                    nodo/recuperacion.py, nodo/config.py
+    Monitor                         monitor/servidor.py, monitor/templates
+    HTTPS, limites, rutas de nginx  gateway/nginx.conf.template
+    Contenedores, redes, puertos    docker-compose.yml
+    Claves, dominio, puertos        .env
+
+3. Cambios que van en DOS lugares (si cambias uno solo, falla)
+    Que                         Donde
+    --------------------------  ------------------------------------------
+    Categorias de la tienda     nodo/operaciones.py CATEGORIAS_TIENDA
+                                y app/tienda.py CATEGORIAS
+    Roles                       nodo/operaciones.py ROLES
+                                y app/tienda.py ROLES
+    Formato del nombre de       nodo/operaciones.py _RE_NOMBRE
+      usuario                   y app/tienda.py _RE_NOMBRE
+    Maximo de fotos por         nodo/operaciones.py (len(v) > 4)
+      publicacion (4)           y app/static/tienda.js (var MAX = 4)
+    Tamano total de una subida  app/servidor.py MAX_SUBIDA
+      (25 MB)                   y gateway/nginx.conf.template (25m)
+    Duracion de la sesion       app/servidor.py MINUTOS_SESION
+      (30 min)                  y comun/seguridad.py emitirJwt (minutos=30)
+    Categorias del foro         nodo/almacen.py (INSERT ... categorias) solo
+                                vale para una base nueva; en la base que ya
+                                existe, agregalas con modificar_bd:
+                                ... modificar_bd "INSERT INTO categorias (id, nombre) VALUES (5, 'Deportes')"
+
+4. Otros ajustes comunes (un solo lugar)
+    Peso maximo de una foto (5 MB)      app/imagenes.py MAX_BYTES
+    Precio maximo de la tienda          nodo/operaciones.py PRECIO_MAXIMO
+    Largo maximo de un mensaje de chat  app/chat.py MAX_MENSAJE
+    Hilos por tablon (100)              nodo/consultas.py MAX_HILOS_TABLON
+    Reglas de contrasena                auth/servidor.py contrasenaValida
+    Intentos de login                   auth/servidor.py MAX_INTENTOS y
+                                        VENTANA_SEGUNDOS; por IP en
+                                        gateway/nginx.conf.template (30r/m)
+    Zona horaria de las fechas          app/formato.py ZONA_PUEBLA
+    Heartbeat y tiempos de failover     nodo/config.py
+    Usar 4 nodos                        docker-compose.4nodos.yml (ver
+                                        readme.txt)
+
+5. La base de datos
+    Hay una copia de la base en cada nodo y las tres deben quedar
+    iguales. NUNCA edites el archivo nodo.db de un nodo a mano: las
+    copias dejan de coincidir. Usa este comando, con el sistema
+    corriendo:
+
+    docker compose exec nodo-1 python -m nodo.modificar_bd "SELECT id, nombre, rol FROM usuarios"
+    docker compose exec nodo-1 python -m nodo.modificar_bd "UPDATE usuarios SET rol='moderador' WHERE nombre='ana'"
+
+    - SELECT, PRAGMA y WITH solo leen (de la base de ese nodo).
+    - INSERT, UPDATE, DELETE, REPLACE, CREATE, ALTER y DROP se mandan
+      al primario y se copian a los tres nodos. Si el SQL tiene un
+      error, no se aplica en ninguno. Cada cambio queda en la tabla
+      auditoria.
+    - Un comando por llamada. No se permite tocar log_operaciones ni
+      estado_nodo, ni usar random() o la hora actual: escribe el valor
+      fijo (por ejemplo '2026-12-03T12:00:00Z').
+    - Si nodo-1 esta caido, usa nodo-2 o nodo-3 en el comando.
+    - Para ver las tablas: ... modificar_bd "SELECT name FROM sqlite_master WHERE type='table'"
+      y sus columnas:      ... modificar_bd "PRAGMA table_info(usuarios)"
+    - Borrado: los posts, publicaciones y calificaciones se "borran"
+      llenando borrado_en (la pagina ya no los muestra). Un DELETE de
+      verdad puede fallar si otras tablas apuntan a ese renglon.
+
+    Cambiar la contrasena de un usuario (por ejemplo admin):
+        Lo normal es desde la pagina: perfil > "Cambiar contrasena".
+        Si se olvido, se guarda el hash (bcrypt), nunca el texto:
+        a) docker compose exec auth python -c "from comun.seguridad import hashContrasena; print(hashContrasena('NuevaClave2026'))"
+        b) copia el resultado (empieza con $2b$) y:
+           docker compose exec nodo-1 python -m nodo.modificar_bd "UPDATE usuarios SET hash_contrasena='PEGA_AQUI' WHERE nombre='admin'"
+        ADMIN_CONTRASENA del .env solo se usa si el admin todavia no
+        existe (base nueva).
+
+6. Agregar algo nuevo
+    Una columna o tabla
+        1. Agregala con modificar_bd, por ejemplo:
+           ... modificar_bd "ALTER TABLE usuarios ADD COLUMN carrera TEXT"
+        2. Agregala tambien en nodo/almacen.py: las tablas en ESQUEMA y
+           las columnas en COLUMNAS_NUEVAS. Asi una base nueva (despues
+           de docker compose down -v) tambien la tiene.
+        3. Para mostrarla, agregala al SELECT que corresponda en
+           nodo/consultas.py; para guardarla desde la pagina, en la
+           operacion de nodo/operaciones.py.
+
+    Una lectura nueva
+        1. En nodo/consultas.py: una funcion _algo(conn, p) que regresa
+           _filas(conn, "SELECT ...", (p["param"],)) y su nombre en el
+           diccionario CONSULTAS.
+        2. En la app: ctx.datos.leer("nombre_consulta", {"param": valor},
+           "eventual")[0] regresa la lista de filas ("fuerte" si tiene
+           que ser lo mas nuevo; foro.py y tienda.py ya traen un leer()
+           corto para esto).
+
+    Un tipo de escritura nuevo (por ejemplo "editar_hilo")
+        En nodo/operaciones.py, como los que ya estan:
+        1. un resolvedor _rAlgo (valida y decide ids y fechas; solo
+           corre en el primario) en RESOLVEDORES,
+        2. un aplicador _aAlgo (solo escribe lo de op.datos; corre en
+           todos los nodos) en APLICADORES,
+        3. su nivel en NIVEL_POR_TIPO ("mayoria" si es importante).
+        En la app: ctx.escribir("editar_hilo", {...}); el actor_id (quien
+        lo hace) se agrega solo.
+
+    Una pagina nueva
+        1. La ruta en el archivo de su seccion (app/foro.py, tienda.py,
+           chat.py o cuenta.py), dentro de registrar(), como las demas:
+           @app.get("/foro/algo") y return render_template("algo.html", ...).
+           Si pide sesion, agrega @requiereSesion.
+        2. La plantilla en app/templates; que empiece con
+           {% extends 'base.html' %} como las otras. Cada formulario POST
+           lleva los campos ocultos, como en perfil.html:
+           {% import '_formulario.html' as f with context %} y dentro del <form>
+           {{ f.ocultos() }} (sin eso la app lo rechaza por CSRF).
+        3. Un enlace en app/templates/base.html si va en el menu.
+        4. docker compose up -d --build
+
+7. Las claves del .env (que pasa si las cambias)
+    CLAVE_HMAC       firma entre servicios; es la misma para todos (un
+                     solo .env), cambiarla no pierde datos.
+    CLAVE_JWT        sesiones de login: todos tienen que volver a entrar.
+    CLAVE_SESION     igual: se cierran las sesiones abiertas.
+    CLAVE_CHAT       cifra los mensajes del chat. Si la cambias, los
+                     mensajes viejos YA NO se pueden leer. No la cambies
+                     si quieres conservarlos.
+    ADMIN_CONTRASENA solo para crear el admin en una base nueva.
+    DOMINIO, PUERTO_HTTPS, PUERTO_HTTP: ver readme.txt, "Dominio y
+                     certificado".
+
+
+Exponerlo a internet con el tunel de VS Code
+--------------------------------------------
+Cualquiera con el link entra a la pagina, sin estar en tu red. Usa una
+cuenta de GitHub y no hay que abrir puertos del modem.
+
+1. Arranca el sistema (iniciar.bat) y revisa que abra
+   https://localhost:8443 en esta computadora.
+2. En VS Code abre el panel PUERTOS (Ver > Abrir vista > Puertos, o
+   junto a la Terminal) y da "Reenviar un puerto" (Forward a Port).
+3. Escribe 8443 y Enter. La primera vez pide iniciar sesion con GitHub.
+4. Clic derecho en el puerto 8443:
+     - Cambiar protocolo de puerto (Change Port Protocol) > HTTPS
+     - Visibilidad del puerto (Port Visibility) > Publico (Public)
+5. Copia la "Direccion reenviada" (algo como
+   https://xxxxxxxx-8443.usw3.devtunnels.ms) y compartela.
+   La primera vez que alguien entra, GitHub muestra un aviso de
+   "tunel de desarrollo": se da "Continuar".
+
+Reglas:
+- Solo el puerto 8443. NUNCA reenvies 8090 (monitor) ni 5001-5003
+  (nodos de datos).
+- El tunel solo funciona mientras VS Code y esta computadora esten
+  prendidos. Al terminar: clic derecho en el puerto > Dejar de
+  reenviar (Stop Forwarding).
+- Usuario admin: admin / TecPuebla2026. Como cualquiera puede entrar,
+  despues de la demostracion cambiala desde el perfil del admin.
+- Todos los que entran por el tunel llegan con la misma IP, asi que el
+  limite de intentos de login (30 por minuto) es para todos juntos: si
+  muchos entran al mismo tiempo, alguno vera "demasiados intentos";
+  que espere un minuto.
+
+
+Si algo falla
+-------------
+"No se encontro docker"
+    Docker Desktop no esta instalado. Ver "Lo que necesitas".
+
+"Docker no respondio en 2 minutos"
+    Abre Docker Desktop a mano, espera a que diga que esta corriendo
+    y vuelve a abrir iniciar.bat.
+
+"port is already allocated" o "puerto en uso"
+    Otro programa usa el puerto 8443, 8080, 8090 o 5001-5003.
+    Cierra ese programa, o cambia PUERTO_HTTPS y PUERTO_HTTP en el
+    archivo .env (abrelo con el Bloc de notas).
+
+La pagina dice que el servicio no esta disponible
+    Espera unos 20 segundos despues de arrancar y recarga.
+
+"docker build -t forotec-red fallas" falla
+    Necesita internet la primera vez para descargar las herramientas
+    de red. Revisa la conexion y vuelve a intentarlo.

@@ -4,4 +4,4 @@ __pycache__/
 evidencias/**/*.log
 .pytest_cache/
 gateway/tls/*.pem
-docs/*.docx
+.vscode/

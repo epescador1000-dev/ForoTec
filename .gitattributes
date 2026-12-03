@@ -2,7 +2,8 @@
 *.db binary
 *.png binary
 *.bat text eol=crlf
-MANUAL.txt text eol=crlf
-COMANDOS_DOCKER.txt text eol=crlf
-README.txt text eol=crlf
-gateway/tls/LEEME.txt text eol=crlf
+manual.txt text eol=crlf
+comandos_docker.txt text eol=crlf
+readme.txt text eol=crlf
+gateway/tls/leeme.txt text eol=crlf
+database-comms.txt text eol=crlf
