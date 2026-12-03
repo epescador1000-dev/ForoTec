@@ -39,6 +39,14 @@ Abrirlo en Codespaces:
     Usuario admin: admin / TecPuebla2026 (o la del secreto de Codespaces
     ADMIN_CONTRASENA, si se creo antes).
 
+Aplicar un cambio de codigo en el Codespace (los datos se conservan):
+    En tu computadora: commit y push. En la terminal del Codespace:
+        git pull
+        docker compose up -d --build
+    Los datos NO estan en GitHub, viven en el Codespace. Para pasarlos
+    a otro Codespace: bash respaldo.sh guardar / restaurar (ver
+    manual.txt, "Cambiar el codigo sin perder los datos").
+
 Hacer publica la pagina (para que entre gente sin cuenta de GitHub):
     En el Codespace, pestana PUERTOS > clic derecho en el 8443 >
     Visibilidad del puerto > Public. Al terminar, regresalo a Private.
