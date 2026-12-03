@@ -5,3 +5,6 @@ evidencias/**/*.log
 .pytest_cache/
 gateway/tls/*.pem
 .vscode/
+respaldo-*.tar.gz
+.respaldo-tmp.*
+.env.antes-de-restaurar

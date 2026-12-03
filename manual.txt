@@ -160,6 +160,32 @@ certificado valido: ningun celular ni computadora muestra el aviso de
    Settings > Collaborators > Add people, con su usuario de GitHub. Cada
    Codespace es independiente: tiene sus propios datos y su propio .env.
 
+Cambiar el codigo sin perder los datos
+- - - - - - - - - - - - - - - - - - - -
+Los datos (usuarios, posts, ventas, chats e imagenes) NO estan en
+GitHub: viven en los volumenes de Docker del Codespace o de la
+computadora donde corre. Un push solo sube codigo.
+
+A. Mismo Codespace (lo normal, los datos se quedan solos):
+   1. Cambia el codigo en tu computadora, haz commit y push.
+   2. En la terminal del Codespace:
+          git pull
+          docker compose up -d --build
+   Nunca uses "docker compose down -v": borra los datos.
+
+B. Llevar los datos a otro Codespace o a otra computadora:
+   1. En el Codespace viejo (primero "git pull" para tener el script):
+          bash respaldo.sh guardar
+      Crea respaldo-forotec-FECHA.tar.gz (las 3 bases, las imagenes y
+      el .env). En el explorador de archivos: clic derecho sobre el
+      archivo > Download.
+   2. En el Codespace nuevo: arrastra el archivo al explorador y:
+          bash respaldo.sh restaurar respaldo-forotec-FECHA.tar.gz
+      En Windows se corre igual desde Git Bash, en la carpeta del
+      proyecto.
+   El archivo trae las claves del .env: no lo subas a GitHub (el
+   .gitignore ya lo excluye) ni lo compartas.
+
 Hacer publico el repositorio
 - - - - - - - - - - - - - - -
 Hacer publica la PAGINA (paso 5) no hace publico el codigo. Si tambien
@@ -183,6 +209,8 @@ Ten en cuenta:
 - La cuenta gratuita de GitHub incluye unas 60 horas al mes de la
   maquina de 2 nucleos.
 - Los datos viven dentro del Codespace. Si lo borras, se pierden.
+  Para pasarlos a otro Codespace o a tu computadora, ver abajo
+  "Cambiar el codigo sin perder los datos".
 - Los 16 escenarios de falla tambien se hacen en Codespaces, en su
   terminal (es Linux): ver la seccion "EN GITHUB CODESPACES" de
   comandos_docker.txt, que trae las funciones para bash.
