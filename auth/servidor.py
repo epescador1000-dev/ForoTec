@@ -46,7 +46,7 @@ def _texto(cuerpo: dict, campo: str):
 
 
 def crearApp(datos: ClienteDatos, claveJwt: str, reloj=time.time) -> Flask:
-    """Crea la aplicación de auth. `reloj` se puede sustituir en las pruebas."""
+    """Crea la aplicación de auth. `reloj` llega como parámetro."""
     app = Flask(__name__)
     intentos: dict[tuple, deque] = defaultdict(deque)
     cerrojo = threading.Lock()
@@ -90,7 +90,7 @@ def crearApp(datos: ClienteDatos, claveJwt: str, reloj=time.time) -> Flask:
         hilo.start()
 
     def esperarAuditorias(timeout: float = 5.0) -> None:
-        """Espera a que terminen los hilos de auditoría. Solo la usan las pruebas."""
+        """Espera a que terminen los hilos de auditoría."""
         with cerrojo:
             pendientes = list(auditorias)
         for h in pendientes:

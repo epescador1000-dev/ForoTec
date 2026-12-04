@@ -13,7 +13,7 @@ class CircuitoAbierto(Exception):
 
 
 class CircuitBreaker:
-    """Uno por destino (un nodo, auth). El reloj se puede cambiar en las pruebas."""
+    """Uno por destino (un nodo, auth). El reloj llega como parámetro."""
 
     def __init__(self, fallosMax=5, abiertoS=10.0, reloj=time.monotonic):
         self._fallosMax = fallosMax

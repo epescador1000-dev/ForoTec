@@ -190,7 +190,7 @@ def _volver() -> str:
 def crearApp(datos: ClienteDatos, urlAuth: str, claveJwt: str, claveChat: bytes,
               claveSesion: str, *, transporteAuth=None, dirImagenes: str | Path = "imagenes",
               xAccel: bool = False) -> Flask:
-    """Crea la app de Flask con todas sus rutas. Las pruebas pasan un transporte falso para auth."""
+    """Crea la app de Flask con todas sus rutas. transporteAuth permite usar otro transporte para auth."""
     app = Flask(__name__)
     app.secret_key = claveSesion
     app.config.update(SESSION_COOKIE_NAME="sesion_app", SESSION_COOKIE_HTTPONLY=True,

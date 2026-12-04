@@ -20,7 +20,7 @@ MENSAJES_CONTRASENA = {
 
 
 def ipCliente():
-    # nginx pone la ip real en X-Real-IP; sin nginx (pruebas) se usa la del socket
+    # nginx pone la ip real en X-Real-IP; si se corre sin nginx se usa la del socket
     return (request.headers.get('X-Real-IP') or request.remote_addr or 'desconocida').strip()
 
 

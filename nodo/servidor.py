@@ -4,7 +4,7 @@ API HTTP de un nodo de datos (nodo-1, nodo-2 o nodo-3).
 Rutas:
   1. /escribir y /leer: las usan la app y auth.
   2. /replicar, /log, /checkpoint, /nueva_epoca y /asumir: las usan los otros nodos.
-  3. /salud y /resumen: estado del nodo (para el monitor, Docker y las pruebas).
+  3. /salud y /resumen: estado del nodo (para el monitor y para Docker).
 Todas piden la firma HMAC (cabeceras X-Ts y X-Firma) excepto /salud.
 crearApp() primero recupera el nodo y después regresa la app, así nunca atiende con datos viejos.
 """
@@ -117,7 +117,7 @@ def crearApp(config: Config, transporte: Transporte, iniciarHilos: bool = True, 
               dormir: Callable[[float], None] = time.sleep) -> Flask:
     """
     Arranca el nodo y regresa la app de Flask.
-    Las pruebas pasan iniciarHilos=False: así no corren hilos de fondo y la prueba llama a mano
+    Con iniciarHilos=False no arrancan los hilos de fondo y quien lo usa llama a mano
     failover.tick() y replicador.propagarA() cuando los necesita.
     """
     nodo = armarNodo(config, transporte, dormir=dormir)

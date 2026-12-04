@@ -40,7 +40,7 @@ class RespuestaHttp:
 
 
 # Un transporte es cualquier funcion (metodo, urlBase, ruta, cuerpo, timeout) -> RespuestaHttp.
-# En Docker es transporteHttp; en las pruebas se cambia por uno en memoria.
+# En Docker es transporteHttp; como es solo una función, se puede cambiar por otra.
 Transporte = Callable[[str, str, str, "dict | None", float], RespuestaHttp]
 
 

@@ -24,7 +24,7 @@ PERIODO = 1.0
 
 
 def estadoCluster(saludes: dict) -> dict:
-    """Aquí se calcula todo el estado a partir de las respuestas de /salud. No usa red, por eso se prueba fácil."""
+    """Aquí se calcula todo el estado a partir de las respuestas de /salud. No usa red: solo junta lo que ya se recibió."""
     vivos = {n: s for n, s in saludes.items() if s is not None}
     maxSeq = max((s["seq_confirmado"] for s in vivos.values()), default=0)
     nodos = {}
