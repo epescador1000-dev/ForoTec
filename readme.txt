@@ -12,8 +12,9 @@ Archivos de ayuda:
     comandos_docker.txt   comandos de Docker y los 16 escenarios de falla
                           (E0 a E15), en Windows y en Codespaces
 
-Las pruebas unitarias y la simulacion automatica de fallas estan
-archivadas en ProyFin_archivos_no_funcionales.zip, en la carpeta superior.
+La simulacion automatica de fallas, el manual tecnico (PDF) y las
+evidencias estan en ProyFin_archivos_no_funcionales.zip, en la carpeta
+superior.
 
 
 FORMAS DE USARLO

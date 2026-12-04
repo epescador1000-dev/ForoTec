@@ -34,7 +34,10 @@ docker compose kill nodo-1          matarlo de golpe (caida abrupta)
 docker compose pause nodo-2         congelar el proceso
 docker compose unpause nodo-2       descongelarlo
 docker compose restart gateway      reiniciarlo
-docker compose up -d --build app-1  reconstruirlo despues de cambiar su codigo
+docker compose up -d --build auth   reconstruirlo despues de cambiar su codigo
+                                    (app-1 y app-2 son el mismo codigo: se
+                                    cambian las dos; en vivo, ver manual.txt,
+                                    "Durante la demostracion")
 docker compose up -d gateway        aplicar cambios de DOMINIO o puertos en .env
 docker compose exec nodo-1 sh       abrir una terminal dentro (exit para salir)
 

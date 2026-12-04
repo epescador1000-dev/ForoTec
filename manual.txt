@@ -301,6 +301,22 @@ comando, desde PowerShell dentro de la carpeta del proyecto.
         docker compose up -d --build --no-deps nodo-2
         docker compose up -d --build --no-deps nodo-1
       Datos de la base: modificar_bd (punto 5); no reinicia nada.
+      Login, registro o contrasenas (carpeta auth):
+        docker compose up -d --build --no-deps auth
+        (probado: la pagina sigue; solo login y registro fallan ~1 s)
+      Monitor (carpeta monitor): no afecta la pagina.
+        docker compose up -d --build --no-deps monitor
+      nginx (carpeta gateway): hay un solo gateway, asi que la pagina
+      se cae 2 a 4 segundos (probado). Avisa antes de hacerlo.
+        docker compose up -d --build --no-deps gateway
+      Carpeta comun: la usan todos menos el gateway; aplica los pasos
+      de cada uno (nodos uno por uno, apps una por una, auth, monitor).
+      app/cliente_datos.py tambien va dentro de auth: reconstruye las
+      apps y auth.
+      Archivo .env: NO uses "docker compose up -d" en vivo, recrea los
+      8 contenedores a la vez (los 3 nodos tambien). DOMINIO o puertos:
+      solo "docker compose up -d --no-deps gateway". Las claves deben
+      ser iguales en todos: no las cambies durante la demostracion.
     En el Codespace, antes de esos comandos: git pull.
 
 2. Donde esta cada cosa
@@ -311,7 +327,8 @@ comando, desde PowerShell dentro de la carpeta del proyecto.
     Fechas y formato de los posts   app/formato.py
     Fotos (tamano, formatos)        app/imagenes.py
     Sesion, CSRF, errores           app/servidor.py
-    Como la app habla con los nodos app/cliente_datos.py
+    Como la app habla con los nodos app/cliente_datos.py (auth
+                                    tambien lo usa)
     Login, registro, contrasenas    auth/servidor.py
     Firmas, JWT, cifrado del chat   comun/seguridad.py
     Tablas de la base               nodo/almacen.py (ESQUEMA)
